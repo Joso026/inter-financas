@@ -2,9 +2,32 @@
 import { api, brl, dataBR, el } from "../util.js";
 import { atualizarAlertas } from "../app.js";
 
-export async function telaVisao(raiz) {
-  const [r, alertas, fixos, proj] = await Promise.all([
-    api("/api/resumo"), api("/api/alertas"), api("/api/fixos"), api("/api/projecao?meses=1").catch(() => null),
+const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const nomeMes = (comp) => new Date(`${comp.slice(0, 7)}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+const mesHoje = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
+const deslocarMes = (mes, n) => {
+  const d = new Date(`${mes}-15T12:00:00`);
+  d.setMonth(d.getMonth() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
+const irPara = (mes) => (location.hash = mes === mesHoje() ? "#/visao" : `#/visao/mes=${mes}`);
+
+export async function telaVisao(raiz, params = new URLSearchParams()) {
+  // Mês escolhido (fica no endereço: #/visao/mes=AAAA-MM). Saldos e alertas são sempre os de hoje.
+  const hoje = mesHoje();
+  const pedido = params.get("mes");
+  const mes = pedido && /^\d{4}-\d{2}$/.test(pedido) ? pedido : hoje;
+  const atual = mes === hoje;
+  const passado = mes < hoje;
+  const mesesAFrente = passado ? 0 : (Number(mes.slice(0, 4)) - Number(hoje.slice(0, 4))) * 12 + Number(mes.slice(5)) - Number(hoje.slice(5));
+
+  const [r, alertas, fixos, proj, fechamentos] = await Promise.all([
+    api(`/api/resumo?competencia=${mes}`), api("/api/alertas"), api(`/api/fixos?competencia=${mes}`),
+    passado ? null : api(`/api/projecao?meses=${Math.min(24, Math.max(1, mesesAFrente))}`).catch(() => null),
+    passado ? api("/api/fechamentos").catch(() => []) : [],
   ]);
 
   if (!r.contas.length) {
@@ -12,47 +35,85 @@ export async function telaVisao(raiz) {
     return;
   }
 
-  // Saldos
+  // ── Seletor de mês ──
+  const nome = maiuscula(nomeMes(mes));
+  const temFechamento = fechamentos.some((f) => f.competencia.slice(0, 7) === mes);
+  raiz.append(el("section", { class: "painel", style: { padding: "12px 16px" } },
+    el("div", { style: { display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" } },
+      el("button", { textContent: "◀", title: "Mês anterior", onclick: () => irPara(deslocarMes(mes, -1)) }),
+      el("b", { style: { fontSize: "17px", minWidth: "170px", textAlign: "center" }, textContent: nome }),
+      el("button", { textContent: "▶", title: "Próximo mês", disabled: mesesAFrente >= 24, onclick: () => irPara(deslocarMes(mes, 1)) }),
+      atual ? el("span", { class: "sub", textContent: "mês atual" }) : el("button", { class: "discreto", textContent: "Voltar para o mês atual", onclick: () => irPara(hoje) }),
+      el("span", { style: { flex: "1" } }),
+      temFechamento ? el("a", { class: "botao", href: "#/plano", textContent: "Ver fechamento do mês" }) : null,
+      !atual ? el("span", { class: "sub", textContent: passado ? "Saldos da conta e alertas são de hoje." : "Mês futuro: valores previstos pela projeção." }) : null)));
+
+  // ── Saldos (sempre de hoje) + saldo do mês escolhido ──
+  let cartaoSaldoMes = null;
+  if (passado && r.saldoFimMes != null) {
+    cartaoSaldoMes = el("a", { class: "cartao", href: "#/projecoes", style: { textDecoration: "none", color: "inherit" } },
+      el("div", { class: "rotulo", textContent: `Saldo no fim de ${nomeMes(mes)}` }),
+      el("div", { class: `numero ${r.saldoFimMes < 0 ? "neg" : ""}`, textContent: brl(r.saldoFimMes) }),
+      el("div", { class: "extra", textContent: "real, reconstruído pelo extrato" }));
+  } else if (atual && proj) {
+    cartaoSaldoMes = el("a", { class: "cartao", href: "#/projecoes", style: { textDecoration: "none", color: "inherit" } },
+      el("div", { class: "rotulo", textContent: "Saldo previsto no fim do mês" }),
+      el("div", { class: `numero ${proj.mes.saldoFimMes < 0 ? "neg" : "pos"}`, textContent: brl(proj.mes.saldoFimMes) }),
+      el("div", { class: "extra", textContent: `gastos variáveis: ${brl(proj.mes.gastoVariavelNoMes)} até agora, média ${brl(proj.premissas.gastoVariavelMedio)}/mês` }));
+  } else if (proj) {
+    const f = proj.futuro.find((x) => x.competencia.slice(0, 7) === mes);
+    if (f) cartaoSaldoMes = el("a", { class: "cartao", href: "#/projecoes", style: { textDecoration: "none", color: "inherit" } },
+      el("div", { class: "rotulo", textContent: `Saldo previsto no fim de ${nomeMes(mes)}` }),
+      el("div", { class: `numero ${f.saldoFinal < 0 ? "neg" : "pos"}`, textContent: brl(f.saldoFinal) }),
+      el("div", { class: "extra", textContent: `previsto: entradas ${brl(f.ganhosFixos + f.ganhosVariaveis)}, saídas ${brl(f.gastosFixos + f.parcelas + f.variaveis)}` }));
+  }
   raiz.append(el("div", { class: "grade" }, r.contas.map((c) =>
     el("a", { class: "cartao", href: `#/extrato/conta=${encodeURIComponent(c.id)}`, style: { textDecoration: "none", color: "inherit" } },
-      el("div", { class: "rotulo", textContent: c.tipo === "CREDIT" ? `${c.nome} · fatura atual` : c.nome }),
+      el("div", { class: "rotulo", textContent: (c.tipo === "CREDIT" ? `${c.nome} · fatura atual` : c.nome) + (atual ? "" : " · hoje") }),
       el("div", { class: "numero", textContent: brl(c.saldo) }),
       el("div", { class: "extra", textContent: c.tipo === "CREDIT"
         ? (c.limite_disponivel != null ? `Limite disponível ${brl(c.limite_disponivel)}` : "")
         : `Conta ${c.numero ?? ""}` }))),
-    proj ? el("a", { class: "cartao", href: "#/projecoes", style: { textDecoration: "none", color: "inherit" } },
-      el("div", { class: "rotulo", textContent: "Saldo previsto no fim do mês" }),
-      el("div", { class: `numero ${proj.mes.saldoFimMes < 0 ? "neg" : "pos"}`, textContent: brl(proj.mes.saldoFimMes) }),
-      el("div", { class: "extra", textContent: `gastos variáveis: ${brl(proj.mes.gastoVariavelNoMes)} até agora, média ${brl(proj.premissas.gastoVariavelMedio)}/mês` })) : null));
+    cartaoSaldoMes));
 
-  // Mês atual
-  const mesNome = new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-  const resultado = r.mes.entradas - r.mes.saidas;
+  // ── Números do mês escolhido (mês futuro: previstos pela projeção) ──
+  const nomeMin = nomeMes(mes);
+  const previsto = r.futuro ? proj?.futuro.find((x) => x.competencia.slice(0, 7) === mes) : null;
+  const entradas = previsto ? previsto.ganhosFixos + previsto.ganhosVariaveis : r.mes.entradas;
+  const saidas = previsto ? previsto.gastosFixos + previsto.parcelas + previsto.variaveis : r.mes.saidas;
+  const resultado = entradas - saidas;
+  const taxa = entradas > 0 ? ((resultado / entradas) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : null;
+  const prev = previsto ? " previstas" : "";
   raiz.append(el("div", { class: "grade" },
-    cartaoNumero(`Entradas em ${mesNome}`, brl(r.mes.entradas), "pos"),
-    cartaoNumero(`Saídas em ${mesNome}`, brl(r.mes.saidas), "neg"),
-    cartaoNumero("Resultado do mês", brl(resultado), resultado >= 0 ? "pos" : "neg",
+    cartaoNumero(`Entradas${prev} em ${nomeMin}`, brl(entradas), "pos", null,
+      previsto ? `fixas ${brl(previsto.ganhosFixos)} + variáveis (média) ${brl(previsto.ganhosVariaveis)}` : null),
+    cartaoNumero(`Saídas${prev} em ${nomeMin}`, brl(saidas), "neg", null,
+      previsto ? `fixas ${brl(previsto.gastosFixos)} · parcelas ${brl(previsto.parcelas)} · variáveis ${brl(previsto.variaveis)}` : null),
+    cartaoNumero(previsto ? "Resultado previsto" : "Resultado do mês", brl(resultado), resultado >= 0 ? "pos" : "neg",
       "Não conta pagamento de fatura, investimentos e transferências entre contas próprias",
-      r.mes.entradas > 0 ? `taxa de poupança até agora ${((resultado / r.mes.entradas) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : null),
-    cartaoFixos(fixos.resumo)));
+      taxa == null ? null : atual ? `taxa de poupança até agora ${taxa}%` : `taxa de poupança${previsto ? " prevista" : ""} ${taxa}%`),
+    cartaoFixos(fixos.resumo, { atual, passado, mes })));
 
-  // Categorias + alertas
+  // ── Categorias do mês escolhido + alertas (de hoje) ──
+  const fimDoMes = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0).getDate();
+  const periodoMes = `periodo=personalizado&de=${mes}-01&ate=${mes}-${String(fimDoMes).padStart(2, "0")}`;
   const maior = Math.max(...r.categoriasMes.map((c) => c.total), 1);
   const painelCat = el("section", { class: "painel" },
-    el("h2", {}, "Para onde foi o dinheiro este mês", el("a", { href: "#/extrato", class: "sub", textContent: "Ver extrato →" })),
+    el("h2", {}, atual ? "Para onde foi o dinheiro este mês" : `Para onde foi o dinheiro em ${nomeMin}`,
+      el("a", { href: `#/extrato/${periodoMes}`, class: "sub", textContent: "Ver extrato →" })),
     r.categoriasMes.length
       ? r.categoriasMes.map((c) => el("a", {
           class: "barra-cat", style: { textDecoration: "none", color: "inherit" },
-          href: `#/extrato/categoria=${c.id ?? "sem"}&periodo=mes`,
+          href: `#/extrato/categoria=${c.id ?? "sem"}&${periodoMes}&tipo=saida`,
         },
           el("span", { class: "nome", textContent: `${c.icone ?? ""} ${c.nome}`.trim() }),
           el("div", { class: "trilho" }, el("div", { style: { width: `${(c.total / maior) * 100}%`, background: c.cor } })),
           el("span", { class: "valor neg", style: { textAlign: "right" }, textContent: brl(c.total) })))
-      : el("div", { class: "vazio", textContent: "Nenhum gasto neste mês ainda." }));
+      : el("div", { class: "vazio", textContent: r.futuro ? "Mês futuro: ainda não há lançamentos." : "Nenhum gasto neste mês." }));
 
   const listaAlertas = el("div");
   const painelAlertas = el("section", { class: "painel" },
-    el("h2", {}, "Gastos detectados",
+    el("h2", {}, atual ? "Gastos detectados" : "Gastos detectados (hoje)",
       el("button", { textContent: "Marcar como vistos", onclick: async () => {
         renderAlertas(await api("/api/alertas/lidos", { metodo: "POST" }));
         atualizarAlertas();
@@ -122,12 +183,20 @@ function detalheAlerta(a) {
   return `${d.conta ?? ""} · ${dataBR(d.data)}`;
 }
 
-function cartaoFixos(r) {
-  const card = el("a", { class: "cartao", href: "#/fixos", style: { textDecoration: "none", color: "inherit" } },
-    el("div", { class: "rotulo", textContent: "Fixos ainda a pagar este mês" }),
-    el("div", { class: `numero ${r.qtdAtrasados ? "neg" : ""}`, textContent: brl(r.gastosPendentes + r.parcelasCartao) }),
-    el("div", { class: "extra", textContent: r.gastosPrevistos || r.ganhosPrevistos
-      ? `${r.qtdPendentes} pendente(s)${r.qtdAtrasados ? ` · ${r.qtdAtrasados} atrasado(s)` : ""}`
-      : "Cadastre seus fixos →" }));
-  return card;
+function cartaoFixos(r, { atual, passado, mes }) {
+  const nome = nomeMes(mes);
+  const semFixos = !r.gastosPrevistos && !r.ganhosPrevistos;
+  const rotulo = passado ? `Gastos fixos pagos em ${nome}` : atual ? "Fixos ainda a pagar este mês" : `Gastos fixos previstos para ${nome}`;
+  const valor = passado ? r.gastosPagos : atual ? r.gastosPendentes + r.parcelasCartao : r.gastosPrevistos + r.parcelasCartao;
+  const extra = semFixos ? "Cadastre seus fixos →"
+    : passado ? [
+        r.gastosPrevistos ? `gastos pagos ${brl(r.gastosPagos)} de ${brl(r.gastosPrevistos)}` : null,
+        r.ganhosPrevistos ? `recebidos ${brl(r.ganhosRecebidos)} de ${brl(r.ganhosPrevistos)}` : null,
+        r.qtdPendentes ? `${r.qtdPendentes} sem pagamento` : null,
+      ].filter(Boolean).join(" · ")
+    : `${r.qtdPendentes} pendente(s)${r.qtdAtrasados ? ` · ${r.qtdAtrasados} atrasado(s)` : ""}`;
+  return el("a", { class: "cartao", href: atual ? "#/fixos" : `#/fixos/mes=${mes}`, style: { textDecoration: "none", color: "inherit" } },
+    el("div", { class: "rotulo", textContent: rotulo }),
+    el("div", { class: `numero ${r.qtdAtrasados && !passado ? "neg" : ""}`, textContent: brl(valor) }),
+    el("div", { class: "extra", textContent: extra }));
 }
