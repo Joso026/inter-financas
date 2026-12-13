@@ -1,7 +1,7 @@
 // Projeção de saldo: fim do mês atual e próximos meses, a partir de fixos, parcelas e média de variáveis.
 import { sql } from "./db.js";
 import { parcelasFuturas } from "./analise.js";
-import { garantirOcorrencias, type Recorrente } from "./fixos.js";
+import { casaPadrao, garantirOcorrencias, type Recorrente } from "./fixos.js";
 import { hojeISO, inicioMes, paraData, ultimoDiaMes } from "./datas.js";
 
 const MESES_MEDIA = 3; // meses completos usados na média de gastos variáveis
@@ -19,25 +19,35 @@ export function ocorreNoMes(r: Recorrente, competencia: string): boolean {
 const filtroVariavel = () => sql`
   t.recorrente_id is null and coalesce(t.parcelas_total, 0) <= 1 and not coalesce(c.ignorar_em_totais, false)`;
 
+/** O lançamento tem o texto de um fixo ativo do mesmo tipo? (mesmo sem vínculo, ex.: antes do início do fixo) */
+function ehDeFixo(t: { valor: number; descricao: string }, fixos: Pick<Recorrente, "tipo" | "padrao_descricao">[]) {
+  const tipo = t.valor < 0 ? "gasto" : "ganho";
+  return fixos.some((r) => r.tipo === tipo && casaPadrao(r.padrao_descricao, t.descricao));
+}
+
 async function mediasVariaveis(mesAtual: string) {
-  // Uma consulta só: meses completos da média + mês atual (marcado por "atual").
-  const linhas = await sql<{ mes: string; atual: boolean; saidas: number; entradas: number }[]>`
-    select to_char(date_trunc('month', t.data), 'YYYY-MM-DD') as mes, t.data >= ${mesAtual} as atual,
-           coalesce(-sum(t.valor) filter (where t.valor < 0), 0) as saidas,
-           coalesce(sum(t.valor) filter (where t.valor > 0), 0) as entradas
-    from transacoes t left join categorias c on c.id = t.categoria_id
-    where t.data >= ${inicioMes(mesAtual, -MESES_MEDIA)} and ${filtroVariavel()}
-    group by 1, 2`;
-  const completos = linhas.filter((l) => !l.atual);
-  const atual = linhas.filter((l) => l.atual);
-  const n = Math.max(1, completos.length);
-  return {
-    mesesNaMedia: completos.length,
-    gastoMedio: completos.reduce((s, l) => s + l.saidas, 0) / n,
-    ganhoMedio: completos.reduce((s, l) => s + l.entradas, 0) / n,
-    gastoNoMes: atual.reduce((s, l) => s + l.saidas, 0),
-    ganhoNoMes: atual.reduce((s, l) => s + l.entradas, 0),
-  };
+  // Meses completos da média + mês atual. Lançamentos com o texto de um fixo ativo ficam de fora,
+  // senão eles entram na média e de novo como fixo (contagem em dobro).
+  const [linhas, fixos] = await Promise.all([
+    sql<{ mes: string; atual: boolean; valor: number; descricao: string }[]>`
+      select to_char(date_trunc('month', t.data), 'YYYY-MM-DD') as mes, t.data >= ${mesAtual} as atual,
+             t.valor, t.descricao
+      from transacoes t left join categorias c on c.id = t.categoria_id
+      where t.data >= ${inicioMes(mesAtual, -MESES_MEDIA)} and ${filtroVariavel()}`,
+    sql<Pick<Recorrente, "tipo" | "padrao_descricao">[]>`
+      select tipo, padrao_descricao from recorrentes where ativo and padrao_descricao is not null`,
+  ]);
+  const meses = new Set<string>();
+  let gastoTotal = 0, ganhoTotal = 0, gastoNoMes = 0, ganhoNoMes = 0;
+  for (const l of linhas) {
+    if (!l.atual) meses.add(l.mes);
+    if (ehDeFixo(l, fixos)) continue;
+    if (l.atual) {
+      if (l.valor < 0) gastoNoMes -= l.valor; else ganhoNoMes += l.valor;
+    } else if (l.valor < 0) gastoTotal -= l.valor; else ganhoTotal += l.valor;
+  }
+  const n = Math.max(1, meses.size);
+  return { mesesNaMedia: meses.size, gastoMedio: gastoTotal / n, ganhoMedio: ganhoTotal / n, gastoNoMes, ganhoNoMes };
 }
 
 /** Saldo das contas correntes no fim de cada um dos últimos meses, reconstruído a partir do saldo atual. */
