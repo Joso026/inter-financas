@@ -1,0 +1,33 @@
+-- Categorias padrão em PT-BR, com os nomes de categoria que a Pluggy envia (em minúsculas).
+set search_path = financas;
+
+insert into categorias (nome, tipo, cor, icone, ignorar_em_totais, sistema, categorias_pluggy) values
+  ('Mercado',               'gasto', '#2e7d32', '🛒', false, true, '{groceries,supermarket}'),
+  ('Restaurantes',          'gasto', '#ef6c00', '🍽️', false, true, '{eating out,food and drinks,restaurants,bars and restaurants}'),
+  ('Delivery',              'gasto', '#f4511e', '🛵', false, true, '{food delivery}'),
+  ('Moradia',               'gasto', '#6d4c41', '🏠', false, true, '{housing,rent,urban land and building tax,houseware}'),
+  ('Contas da casa',        'gasto', '#8d6e63', '💡', false, true, '{utilities,water,electricity,gas,telecommunications,internet,mobile,tv}'),
+  ('Transporte',            'gasto', '#1565c0', '🚌', false, true, '{transportation,taxi and ride-hailing,public transportation,car rental,bicycle}'),
+  ('Veículo',               'gasto', '#0d47a1', '🚗', false, true, '{automotive,gas stations,parking,tolls and in vehicle payment,vehicle ownership taxes and fees,vehicle maintenance,traffic tickets}'),
+  ('Saúde',                 'gasto', '#c62828', '🩺', false, true, '{healthcare,dentist,pharmacy,optometry,hospital clinics and labs}'),
+  ('Bem-estar',             'gasto', '#ad1457', '🏋️', false, true, '{wellness and fitness,gyms and fitness centers,sports practice,wellness}'),
+  ('Educação',              'gasto', '#4527a0', '📚', false, true, '{education,online courses,university,school,bookstore}'),
+  ('Lazer',                 'gasto', '#00838f', '🎟️', false, true, '{leisure,tickets,stadiums and arenas,landmarks and museums,"cinema, theater and concerts",gaming}'),
+  ('Assinaturas',           'gasto', '#5e35b1', '📺', false, true, '{digital services,video streaming,music streaming,services}'),
+  ('Compras',               'gasto', '#6a1b9a', '🛍️', false, true, '{shopping,online shopping,electronics,clothing,kids and toys,sports goods,office supplies}'),
+  ('Pets',                  'gasto', '#795548', '🐾', false, true, '{pet supplies and vet}'),
+  ('Viagens',               'gasto', '#00695c', '✈️', false, true, '{travel,airport and airlines,accomodation,accommodation,mileage programs,bus tickets}'),
+  ('Seguros',               'gasto', '#455a64', '🛡️', false, true, '{insurance,life insurance,home insurance,health insurance,vehicle insurance}'),
+  ('Impostos',              'gasto', '#37474f', '🧾', false, true, '{taxes,income taxes,taxes on investments,tax on financial operations,legal obligations}'),
+  ('Tarifas e juros',       'gasto', '#b71c1c', '🏦', false, true, '{bank fees,account fees,wire transfer fees and atm fees,credit card fees,interests charged,late payment and overdraft costs}'),
+  ('Doações',               'gasto', '#9e9d24', '🤝', false, true, '{donations}'),
+  ('Apostas',               'gasto', '#827717', '🎲', false, true, '{gambling,lottery,online bet}'),
+  ('Salário',               'ganho', '#1b5e20', '💼', false, true, '{income,salary,retirement,government aid}'),
+  ('Outras receitas',       'ganho', '#388e3c', '💰', false, true, '{non-recurring income,cashback}'),
+  ('Investimentos',         'ambos', '#004d40', '📈', true,  true, '{investments,automatic investment,fixed income,variable income,proceeds interests and dividends,pension}'),
+  ('Empréstimos',           'ambos', '#bf360c', '📄', false, true, '{loans and financing,loans,financing,real estate financing,vehicle financing,student loan}'),
+  ('Pagamento de fatura',   'ambos', '#9e9e9e', '💳', true,  true, '{credit card payment}'),
+  ('Transferências',        'ambos', '#757575', '🔁', false, true, '{transfers,transfer - pix,transfer - ted,transfer - doc,transfer - bank slip,transfer - cash,transfer - check,third party transfer,third party transfer - pix,third party transfer - ted}'),
+  ('Entre contas próprias', 'ambos', '#bdbdbd', '↔️', true,  true, '{same person transfer,same person transfer - pix,same person transfer - ted}'),
+  ('Saques',                'gasto', '#616161', '🏧', false, true, '{withdrawal,atm withdrawal}'),
+  ('Outros',                'ambos', '#9e9e9e', '📦', false, true, '{other}');

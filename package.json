@@ -1,0 +1,28 @@
+{
+  "name": "inter-financas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Painel pessoal de saldo e extrato do Banco Inter via Meu Pluggy (Open Finance). Somente leitura.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc && node scripts/copiar-vendor.mjs",
+    "start": "node dist/server.js",
+    "dev": "tsc && node dist/server.js",
+    "verificar": "tsc && node dist/verificar.js",
+    "migrar": "tsc && node dist/migrar.js",
+    "backup": "tsc && node dist/backup.js",
+    "copiar-banco": "tsc && node dist/copiar-banco.js",
+    "gerar-senha": "tsc && node dist/gerar-senha.js"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "chart.js": "^4.6.3",
+    "postgres": "^4.3.0"
+  }
+}

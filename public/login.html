@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Entrar · Minhas finanças</title>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  body { display: grid; place-items: center; min-height: 100vh; }
+  .entrar { width: min(360px, calc(100vw - 32px)); display: grid; gap: 14px; }
+  .entrar h1 { font-size: 20px; margin: 0; }
+  .entrar button { justify-content: center; padding: 10px; }
+</style>
+</head>
+<body>
+<form class="painel entrar" id="form">
+  <h1>Minhas finanças</h1>
+  <label class="campo">Senha
+    <input type="password" id="senha" autocomplete="current-password" required autofocus>
+  </label>
+  <div class="erro" id="erro" hidden></div>
+  <button class="primario" type="submit" id="botao">Entrar</button>
+</form>
+<script type="module">
+  const form = document.getElementById("form");
+  const erro = document.getElementById("erro");
+  const botao = document.getElementById("botao");
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    erro.hidden = true;
+    botao.disabled = true;
+    try {
+      const r = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ senha: document.getElementById("senha").value }),
+      });
+      if (r.ok) return location.replace("/");
+      erro.textContent = (await r.json().catch(() => ({}))).erro || "Não foi possível entrar.";
+      erro.hidden = false;
+    } finally {
+      botao.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

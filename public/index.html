@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Minhas finanças</title>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header>
+  <h1>Minhas finanças</h1>
+  <nav>
+    <a href="#/visao">Visão geral</a>
+    <a href="#/extrato">Extrato</a>
+    <a href="#/fixos">Fixos</a>
+    <a href="#/projecoes">Projeções</a>
+    <a href="#/analises">Análises</a>
+    <a href="#/plano">Plano</a>
+    <a href="#/categorias">Categorias e regras</a>
+  </nav>
+  <div class="acoes-topo">
+    <div class="meta" id="meta"></div>
+    <button id="btnSincronizar" title="Buscar dados novos na Pluggy">↻ Sincronizar</button>
+    <a class="botao sino" href="#/visao" title="Gastos novos">🔔<span class="badge" id="badge" hidden>0</span></a>
+    <button id="btnSair" title="Sair" hidden>Sair</button>
+  </div>
+</header>
+<main id="conteudo"></main>
+<script src="/vendor/chart.umd.min.js"></script>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+data/
+.env
+
+backups/
+
+.vercel/
+public/vendor/
+.env*
+!.env.example
