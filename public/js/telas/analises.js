@@ -17,66 +17,79 @@ export async function telaAnalises(raiz) {
   const painelCategorias = el("section", { class: "painel" });
   raiz.append(painelCategorias, el("div", { class: "duas-colunas" }, painelEvolucao, painelResultado));
 
-  // ── Evolução ──
-  const ev = await api("/api/analises/evolucao?meses=12");
-  const rotulos = ev.map((m) => mesCurto(m.competencia) + (m.parcial ? "*" : ""));
-  const cEvo = el("canvas");
-  const cRes = el("canvas");
-  const completos = ev.filter((m) => !m.parcial);
-  const mediaPoupanca = completos.length
-    ? completos.reduce((s, m) => s + m.resultado, 0) / Math.max(1, completos.reduce((s, m) => s + m.entradas, 0)) * 100
-    : null;
+  // ── Evolução (período escolhido: 6, 12 ou 24 meses) ──
+  let mesesEvolucao = Number(localStorage.getItem("analisesMeses")) || 12;
+  async function carregarEvolucao() {
+    graficos.splice(0).forEach((g) => g.destroy());
+    const ev = await api(`/api/analises/evolucao?meses=${mesesEvolucao}`);
+    const rotulos = ev.map((m) => mesCurto(m.competencia) + (m.parcial ? "*" : ""));
+    const cEvo = el("canvas");
+    const cRes = el("canvas");
+    const completos = ev.filter((m) => !m.parcial);
+    const mediaPoupanca = completos.length
+      ? completos.reduce((s, m) => s + m.resultado, 0) / Math.max(1, completos.reduce((s, m) => s + m.entradas, 0)) * 100
+      : null;
+    const seletor = el("div", { class: "atalhos" }, [6, 12, 24].map((n) =>
+      el("button", { type: "button", class: mesesEvolucao === n ? "ativo" : "", textContent: `${n} meses`, onclick: () => {
+        mesesEvolucao = n;
+        localStorage.setItem("analisesMeses", String(n));
+        carregarEvolucao();
+      } })));
 
-  painelEvolucao.append(
-    el("h2", {}, "Entradas e saídas por mês"),
-    el("div", { style: { height: "280px" } }, cEvo),
-    el("p", { class: "sub", textContent: "* mês em andamento. Não inclui pagamento de fatura, investimentos e transferências entre contas próprias." }),
-    tabelaDados(el, ["Mês", "Entradas", "Saídas", "Resultado", "Poupança"], ev.map((m, i) => [
-      rotulos[i], brl(m.entradas), brl(m.saidas), brl(m.resultado), m.taxaPoupanca == null ? "—" : `${m.taxaPoupanca.toLocaleString("pt-BR")}%`,
-    ])));
-  painelResultado.append(
-    el("h2", {}, "Quanto sobrou (ou faltou) por mês",
-      mediaPoupanca == null ? "" : el("span", { class: "sub", textContent: `Taxa de poupança média: ${mediaPoupanca.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` })),
-    el("div", { style: { height: "280px" } }, cRes),
-    el("p", { class: "sub", textContent: "Taxa de poupança = resultado ÷ entradas do mês." }));
+    painelEvolucao.replaceChildren(
+      el("h2", {}, "Entradas e saídas por mês", seletor),
+      el("div", { style: { height: "280px" } }, cEvo),
+      el("p", { class: "sub", textContent: "* mês em andamento. Não inclui pagamento de fatura, investimentos e transferências entre contas próprias." }),
+      tabelaDados(el, ["Mês", "Entradas", "Saídas", "Resultado", "Poupança"], ev.map((m, i) => [
+        rotulos[i], brl(m.entradas), brl(m.saidas), brl(m.resultado), m.taxaPoupanca == null ? "—" : `${m.taxaPoupanca.toLocaleString("pt-BR")}%`,
+      ])));
+    painelResultado.replaceChildren(
+      el("h2", {}, "Quanto sobrou (ou faltou) por mês",
+        mediaPoupanca == null ? "" : el("span", { class: "sub", textContent: `Taxa de poupança média: ${mediaPoupanca.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` })),
+      el("div", { style: { height: "280px" } }, cRes),
+      el("p", { class: "sub", textContent: "Taxa de poupança = resultado ÷ entradas do mês." }));
 
-  const optEvo = opcoesBase();
-  graficos.push(criarGrafico(cEvo, {
-    type: "bar",
-    data: {
-      labels: rotulos,
-      datasets: [
-        { label: "Entradas", data: ev.map((m) => m.entradas), ...barra(COR.s1) },
-        { label: "Saídas", data: ev.map((m) => m.saidas), ...barra(COR.s2) },
-      ],
-    },
-    options: optEvo,
-  }));
+    graficos.push(criarGrafico(cEvo, {
+      type: "bar",
+      data: {
+        labels: rotulos,
+        datasets: [
+          { label: "Entradas", data: ev.map((m) => m.entradas), ...barra(COR.s1) },
+          { label: "Saídas", data: ev.map((m) => m.saidas), ...barra(COR.s2) },
+        ],
+      },
+      options: opcoesBase(),
+    }));
 
-  const optRes = opcoesBase({ legenda: false });
-  optRes.plugins.tooltip.callbacks.label = (ctx) => {
-    const m = ev[ctx.dataIndex];
-    return [` Resultado: ${brl(m.resultado)}`, m.taxaPoupanca == null ? "" : ` Poupança: ${m.taxaPoupanca.toLocaleString("pt-BR")}%`].filter(Boolean);
-  };
-  optRes.scales.y.grid.color = (ctx) => (ctx.tick.value === 0 ? "#bdbcb6" : COR.grade);
-  graficos.push(criarGrafico(cRes, {
-    type: "bar",
-    data: {
-      labels: rotulos,
-      datasets: [{
-        label: "Resultado",
-        data: ev.map((m) => m.resultado),
-        ...barra(COR.s1),
-        backgroundColor: ev.map((m) => (m.resultado >= 0 ? COR.s1 : COR.negativo)),
-      }],
-    },
-    options: optRes,
-  }));
+    const optRes = opcoesBase({ legenda: false });
+    optRes.plugins.tooltip.callbacks.label = (ctx) => {
+      const m = ev[ctx.dataIndex];
+      return [` Resultado: ${brl(m.resultado)}`, m.taxaPoupanca == null ? "" : ` Poupança: ${m.taxaPoupanca.toLocaleString("pt-BR")}%`].filter(Boolean);
+    };
+    optRes.scales.y.grid.color = (ctx) => (ctx.tick.value === 0 ? "#bdbcb6" : COR.grade);
+    graficos.push(criarGrafico(cRes, {
+      type: "bar",
+      data: {
+        labels: rotulos,
+        datasets: [{
+          label: "Resultado",
+          data: ev.map((m) => m.resultado),
+          ...barra(COR.s1),
+          backgroundColor: ev.map((m) => (m.resultado >= 0 ? COR.s1 : COR.negativo)),
+        }],
+      },
+      options: optRes,
+    }));
+  }
 
   // ── Categorias ──
   let competencia = new Date().toISOString().slice(0, 7);
+  let mostrar = "todas"; // todas | acima | abaixo
   async function carregarCategorias() {
     const r = await api(`/api/analises/categorias?competencia=${competencia}`);
+    const MOSTRAR = [["todas", "Todas"], ["acima", "Acima da média"], ["abaixo", "Abaixo da média"]];
+    const visiveis = r.categorias.filter((c) => mostrar === "todas"
+      || (mostrar === "acima" ? c.variacaoMedia == null || c.variacaoMedia > 0 : c.variacaoMedia != null && c.variacaoMedia < 0));
     const maior = Math.max(1, ...r.categorias.map((c) => Math.max(c.atual, c.media3)));
     const variacaoTotal = r.totais.media3 > 0 ? ((r.totais.atual - r.totais.media3) / r.totais.media3) * 100 : null;
 
@@ -89,18 +102,23 @@ export async function telaAnalises(raiz) {
         el("span", { class: "sub", textContent:
           `Total ${brl(r.totais.atual)} · mês anterior ${brl(r.totais.anterior)} · média 3 meses ${brl(r.totais.media3)}` +
           (variacaoTotal == null ? "" : ` (${variacaoTotal > 0 ? "▲" : "▼"} ${Math.abs(variacaoTotal).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%)`) })),
-      el("div", { class: "legenda-meter" },
-        el("span", {}, el("i", { class: "amostra-barra" }), "este mês"),
-        el("span", {}, el("i", { class: "amostra-marca" }), "média dos 3 meses anteriores")),
-      r.categorias.length
-        ? el("div", { class: "meter-lista" }, r.categorias.map((c) => linhaCategoria(c, maior, r)))
-        : el("div", { class: "vazio", textContent: "Sem gastos nesse período." }));
+      el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap", marginBottom: "10px" } },
+        el("div", { class: "legenda-meter", style: { margin: 0 } },
+          el("span", {}, el("i", { class: "amostra-barra" }), "este mês"),
+          el("span", {}, el("i", { class: "amostra-marca" }), "média dos 3 meses anteriores")),
+        el("div", { class: "atalhos" }, MOSTRAR.map(([k, rotulo]) =>
+          el("button", { type: "button", class: mostrar === k ? "ativo" : "", textContent: rotulo, onclick: () => { mostrar = k; carregarCategorias(); } })))),
+      visiveis.length
+        ? el("div", { class: "meter-lista" }, visiveis.map((c) => linhaCategoria(c, maior, r)))
+        : el("div", { class: "vazio", textContent: r.categorias.length ? "Nenhuma categoria com esse filtro." : "Sem gastos nesse período." }));
   }
 
   function linhaCategoria(c, maior, r) {
     const fim = new Date(`${r.competencia}T12:00:00`);
     fim.setMonth(fim.getMonth() + 1, 0);
-    const href = `#/extrato/categoria=${c.id ?? "sem"}`;
+    const de = r.competencia.slice(0, 10);
+    const ate = `${fim.getFullYear()}-${String(fim.getMonth() + 1).padStart(2, "0")}-${String(fim.getDate()).padStart(2, "0")}`;
+    const href = `#/extrato/categoria=${c.id ?? "sem"}&periodo=personalizado&de=${de}&ate=${ate}&tipo=saida`;
     const v = c.variacaoMedia;
     return el("a", { class: "meter-linha", href, title: `${c.qtd} lançamento(s) neste mês` },
       el("span", { class: "nome" }, el("span", { class: "ponto", style: { background: c.cor } }), ` ${c.icone ?? ""} ${c.nome}`),
@@ -113,5 +131,5 @@ export async function telaAnalises(raiz) {
       el("span", { class: "sub valor", textContent: v == null ? "novo" : `${v > 0 ? "▲" : v < 0 ? "▼" : "="} ${Math.abs(v).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%` }));
   }
 
-  await carregarCategorias();
+  await Promise.all([carregarEvolucao(), carregarCategorias()]);
 }

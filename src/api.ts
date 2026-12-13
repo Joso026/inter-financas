@@ -21,6 +21,7 @@ function filtrosTransacoes(p: URLSearchParams) {
   const q = p.get("q")?.trim();
   const categoria = p.get("categoria");
   const tipo = p.get("tipo"); // entrada | saida
+  const classe = p.get("classe"); // fixos | nao_fixos | parcelados | manual
   const min = numero(p.get("min"), "min");
   const max = numero(p.get("max"), "max");
   const like = q ? `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%` : null;
@@ -32,6 +33,10 @@ function filtrosTransacoes(p: URLSearchParams) {
     ${like ? sql`and t.descricao ilike ${like}` : sql``}
     ${categoria === "sem" ? sql`and t.categoria_id is null` : categoria ? sql`and t.categoria_id = ${Number(categoria)}` : sql``}
     ${tipo === "entrada" ? sql`and t.valor > 0` : tipo === "saida" ? sql`and t.valor < 0` : sql``}
+    ${classe === "fixos" ? sql`and t.recorrente_id is not null`
+      : classe === "nao_fixos" ? sql`and t.recorrente_id is null`
+      : classe === "parcelados" ? sql`and t.parcelas_total > 1`
+      : classe === "manual" ? sql`and t.categoria_manual` : sql``}
     ${min != null ? sql`and abs(t.valor) >= ${min}` : sql``}
     ${max != null ? sql`and abs(t.valor) <= ${max}` : sql``}`;
 }

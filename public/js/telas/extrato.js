@@ -27,10 +27,13 @@ function intervalo(periodo) {
 
 export async function telaExtrato(raiz, params) {
   const [categorias, contas] = await Promise.all([api("/api/categorias"), api("/api/contas")]);
+  // Os filtros ficam no endereço (#/extrato/...): voltar, recarregar ou salvar o link mantém a busca.
   const periodoInicial = params.get("periodo") ?? (params.get("categoria") || params.get("conta") ? "90" : "mes");
+  const p = (k) => params.get(k) ?? "";
   const f = {
-    q: "", conta: params.get("conta") ?? "", categoria: params.get("categoria") ?? "", tipo: "", min: "", max: "",
-    periodo: periodoInicial, ...intervalo(periodoInicial),
+    q: p("q"), conta: p("conta"), categoria: p("categoria"), tipo: p("tipo"), classe: p("classe"), min: p("min"), max: p("max"),
+    periodo: periodoInicial,
+    ...(periodoInicial === "personalizado" ? { de: p("de"), ate: p("ate") } : intervalo(periodoInicial)),
   };
   let offset = 0;
 
@@ -43,12 +46,20 @@ export async function telaExtrato(raiz, params) {
     opcoesCategorias(categorias, f.categoria));
   const selTipo = el("select", {},
     el("option", { value: "", textContent: "Entradas e saídas" }),
-    el("option", { value: "saida", textContent: "Só saídas" }),
-    el("option", { value: "entrada", textContent: "Só entradas" }));
+    el("option", { value: "saida", textContent: "Só saídas", selected: f.tipo === "saida" }),
+    el("option", { value: "entrada", textContent: "Só entradas", selected: f.tipo === "entrada" }));
+  const selClasse = el("select", {},
+    [["", "Todos os lançamentos"], ["fixos", "Só fixos"], ["nao_fixos", "Sem os fixos"], ["parcelados", "Parcelados"], ["manual", "Categoria alterada à mão"]]
+      .map(([v, t]) => el("option", { value: v, textContent: t, selected: f.classe === v })));
+  const btnLimpar = el("button", { type: "button", class: "discreto", textContent: "Limpar filtros", onclick: () => {
+    const alvo = "#/extrato/periodo=mes";
+    if (location.hash === alvo) window.dispatchEvent(new HashChangeEvent("hashchange"));
+    else location.hash = alvo;
+  } });
   const inDe = el("input", { type: "date", value: f.de });
   const inAte = el("input", { type: "date", value: f.ate });
-  const inMin = el("input", { type: "number", min: "0", step: "0.01", placeholder: "mín." });
-  const inMax = el("input", { type: "number", min: "0", step: "0.01", placeholder: "máx." });
+  const inMin = el("input", { type: "number", min: "0", step: "0.01", placeholder: "mín.", value: f.min });
+  const inMax = el("input", { type: "number", min: "0", step: "0.01", placeholder: "máx.", value: f.max });
   const atalhos = el("div", { class: "atalhos" });
   const btnCsv = el("a", { class: "botao", textContent: "⬇ Exportar CSV", title: "Exporta o extrato com os filtros atuais" });
 
@@ -69,7 +80,7 @@ export async function telaExtrato(raiz, params) {
 
   function query(extra = {}) {
     const p = new URLSearchParams();
-    for (const k of ["q", "conta", "categoria", "tipo", "min", "max", "de", "ate"]) if (f[k]) p.set(k, f[k]);
+    for (const k of ["q", "conta", "categoria", "tipo", "classe", "min", "max", "de", "ate"]) if (f[k]) p.set(k, f[k]);
     for (const [k, v] of Object.entries(extra)) p.set(k, v);
     return p.toString();
   }
@@ -79,6 +90,7 @@ export async function telaExtrato(raiz, params) {
   selConta.addEventListener("change", () => { f.conta = selConta.value; recarregar(); });
   selCat.addEventListener("change", () => { f.categoria = selCat.value; recarregar(); });
   selTipo.addEventListener("change", () => { f.tipo = selTipo.value; recarregar(); });
+  selClasse.addEventListener("change", () => { f.classe = selClasse.value; recarregar(); });
   for (const [input, campo] of [[inDe, "de"], [inAte, "ate"]]) {
     input.addEventListener("change", () => { f[campo] = input.value; f.periodo = "personalizado"; renderAtalhos(); recarregar(); });
   }
@@ -158,6 +170,8 @@ export async function telaExtrato(raiz, params) {
 
   function recarregar() {
     offset = 0;
+    // Atualiza o endereço sem recarregar a tela (replaceState não dispara hashchange).
+    history.replaceState(null, "", `#/extrato/${query({ periodo: f.periodo })}`);
     carregar().catch((e) => toast(e.message));
   }
 
@@ -169,11 +183,12 @@ export async function telaExtrato(raiz, params) {
         el("label", { class: "campo" }, "Conta", selConta),
         el("label", { class: "campo" }, "Categoria", selCat),
         el("label", { class: "campo" }, "Tipo", selTipo),
+        el("label", { class: "campo" }, "Lançamentos", selClasse),
         el("label", { class: "campo" }, "De", inDe),
         el("label", { class: "campo" }, "Até", inAte),
         el("label", { class: "campo" }, "Valor (R$)", el("div", { style: { display: "flex", gap: "6px" } }, inMin, inMax))),
       el("div", { style: { display: "flex", justifyContent: "space-between", gap: "12px", marginTop: "12px", flexWrap: "wrap", alignItems: "center" } },
-        atalhos, btnCsv)),
+        atalhos, el("div", { style: { display: "flex", gap: "8px" } }, btnLimpar, btnCsv))),
     el("section", { class: "painel" },
       totais,
       el("table", { style: { marginTop: "10px" } },

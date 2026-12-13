@@ -61,20 +61,49 @@ export async function telaFixos(raiz, params) {
         el("div", { class: "vazio", textContent: "Nenhum fixo neste mês. Cadastre os seus ou use as sugestões abaixo." }));
       return;
     }
+    renderMes(m);
+  }
+
+  // Filtros do mês: situação e tipo (ficam lembrados neste navegador).
+  const filtro = { situacao: localStorage.getItem("fixosSituacao") ?? "todas", tipo: localStorage.getItem("fixosTipo") ?? "todos" };
+  const SITUACOES = [["todas", "Todas"], ["abertos", "Em aberto"], ["atrasado", "Atrasados"], ["a_vencer", "A vencer"], ["pago", "Pagos"], ["ignorado", "Ignorados"]];
+  const TIPOS = [["todos", "Ganhos e gastos"], ["ganho", "Só ganhos"], ["gasto", "Só gastos"]];
+  let ultimoMes = null;
+
+  function renderMes(m) {
+    ultimoMes = m;
+    const passa = (o) =>
+      (filtro.tipo === "todos" || o.tipo === filtro.tipo) &&
+      (filtro.situacao === "todas" || (filtro.situacao === "abertos" ? o.status === "pendente" : o.situacao === filtro.situacao));
+    const chips = (lista, chave, contar) => el("div", { class: "atalhos" }, lista.map(([k, rotulo]) =>
+      el("button", { type: "button", class: filtro[chave] === k ? "ativo" : "", textContent: contar ? `${rotulo} (${contar(k)})` : rotulo, onclick: () => {
+        filtro[chave] = k;
+        localStorage.setItem(chave === "situacao" ? "fixosSituacao" : "fixosTipo", k);
+        renderMes(ultimoMes);
+      } })));
+    const contarSituacao = (k) => m.ocorrencias.filter((o) =>
+      (filtro.tipo === "todos" || o.tipo === filtro.tipo) &&
+      (k === "todas" || (k === "abertos" ? o.status === "pendente" : o.situacao === k))).length;
+
     const grupo = (tipo, titulo) => {
-      const itens = m.ocorrencias.filter((o) => o.tipo === tipo);
+      const itens = m.ocorrencias.filter((o) => o.tipo === tipo && passa(o));
       if (!itens.length) return [];
       return [
         el("tr", {}, el("th", { colSpan: 6, textContent: titulo, style: { paddingTop: "18px", color: "var(--texto)" } })),
         ...itens.map(linhaOcorrencia),
       ];
     };
+    const linhas = [...grupo("ganho", "Ganhos"), ...grupo("gasto", "Gastos")];
     painelMes.replaceChildren(
       el("h2", {}, "Fixos do mês"),
-      el("table", {},
-        el("thead", {}, el("tr", {}, ["Situação", "Fixo", "Vencimento", "Lançamento", "Valor", ""].map((h, i) =>
-          el("th", { textContent: h, class: i === 4 ? "valor" : "" })))),
-        el("tbody", {}, ...grupo("ganho", "Ganhos"), ...grupo("gasto", "Gastos"))));
+      el("div", { style: { display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "6px" } },
+        chips(SITUACOES, "situacao", contarSituacao), chips(TIPOS, "tipo")),
+      linhas.length
+        ? el("table", {},
+            el("thead", {}, el("tr", {}, ["Situação", "Fixo", "Vencimento", "Lançamento", "Valor", ""].map((h, i) =>
+              el("th", { textContent: h, class: i === 4 ? "valor" : "" })))),
+            el("tbody", {}, ...linhas))
+        : el("div", { class: "vazio", textContent: "Nenhum fixo com esses filtros neste mês." }));
   }
 
   function linhaOcorrencia(o) {

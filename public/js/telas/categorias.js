@@ -19,7 +19,17 @@ export async function telaCategorias(raiz) {
     render();
   }
 
+  // Busca: filtra regras, categorias e categorias da Pluggy ao mesmo tempo (sem acento, sem maiúsculas).
+  const normalizar = (t) => (t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  let termo = "";
+  const busca = el("input", { type: "search", placeholder: "Buscar categoria, regra ou categoria da Pluggy…", style: { width: "100%" } });
+  busca.addEventListener("input", () => { termo = normalizar(busca.value.trim()); render(); });
+  const casa = (...textos) => !termo || textos.some((t) => normalizar(t).includes(termo));
+
   function render() {
+    const regrasV = regras.filter((r) => casa(r.padrao, r.categoria_nome, r.conta_nome));
+    const categoriasV = categorias.filter((c) => casa(c.nome));
+    const pluggyV = pluggy.filter((p) => casa(p.nome, categorias.find((c) => c.id === p.categoria_id)?.nome));
     // ── Regras ──
     painelRegras.replaceChildren(
       el("h2", {}, "Regras de categorização",
@@ -34,10 +44,10 @@ export async function telaCategorias(raiz) {
           } }))),
       el("p", { class: "sub", style: { marginTop: 0 }, textContent:
         "As regras têm prioridade sobre a categoria enviada pela Pluggy. Transações que você categorizou manualmente nunca são alteradas." }),
-      regras.length
+      regrasV.length
         ? el("table", {},
             el("thead", {}, el("tr", {}, ["Condição", "Categoria", "Filtros", "Prior.", "Ativa", ""].map((h) => el("th", { textContent: h })))),
-            el("tbody", {}, regras.map((r) => el("tr", {},
+            el("tbody", {}, regrasV.map((r) => el("tr", {},
               el("td", {}, el("span", { class: "sub", textContent: MODOS[r.modo] + " " }), el("b", { textContent: r.padrao })),
               el("td", {}, el("span", { class: "chip" }, el("span", { class: "ponto", style: { background: r.categoria_cor } }), `${r.categoria_icone ?? ""} ${r.categoria_nome}`)),
               el("td", { class: "sub", textContent: [
@@ -64,14 +74,14 @@ export async function telaCategorias(raiz) {
                   await api(`/api/regras/${r.id}`, { metodo: "DELETE" });
                   recarregar();
                 } }))))))
-        : el("div", { class: "vazio", textContent: "Nenhuma regra ainda. Dica: no Extrato, ao trocar a categoria de uma transação, aparece o atalho “Criar regra”." }));
+        : el("div", { class: "vazio", textContent: termo ? "Nenhuma regra com esse texto." : "Nenhuma regra ainda. Dica: no Extrato, ao trocar a categoria de uma transação, aparece o atalho “Criar regra”." }));
 
     // ── Categorias ──
     painelCats.replaceChildren(
       el("h2", {}, "Categorias", el("button", { class: "primario", textContent: "+ Nova categoria", onclick: () => dialogoCategoria() })),
       el("table", {},
         el("thead", {}, el("tr", {}, ["Categoria", "Tipo", "Lançamentos", ""].map((h) => el("th", { textContent: h })))),
-        el("tbody", {}, categorias.map((c) => el("tr", {},
+        el("tbody", {}, categoriasV.map((c) => el("tr", {},
           el("td", {},
             el("span", { class: "ponto", style: { background: c.cor, marginRight: "8px" } }),
             `${c.icone ?? ""} ${c.nome}`,
@@ -92,10 +102,10 @@ export async function telaCategorias(raiz) {
       el("h2", {}, "Categorias da Pluggy"),
       el("p", { class: "sub", style: { marginTop: 0 }, textContent:
         "A Pluggy envia uma categoria (em inglês) para cada transação. Aqui você escolhe para qual categoria sua cada uma vai." }),
-      pluggy.length
+      pluggyV.length
         ? el("table", {},
             el("thead", {}, el("tr", {}, ["Categoria Pluggy", "Lançamentos", "Vai para"].map((h) => el("th", { textContent: h })))),
-            el("tbody", {}, pluggy.map((p) => {
+            el("tbody", {}, pluggyV.map((p) => {
               const sel = el("select", {}, opcoesCategorias(categorias, p.categoria_id, { incluirVazia: "— Sem categoria —" }));
               sel.addEventListener("change", async () => {
                 const r = await api("/api/categorias-pluggy/mapear", { metodo: "POST", corpo: { categoria_pluggy: p.nome, categoria_id: sel.value ? Number(sel.value) : null } });
@@ -107,7 +117,7 @@ export async function telaCategorias(raiz) {
                 el("td", { textContent: p.qtd }),
                 el("td", {}, sel));
             })))
-        : el("div", { class: "vazio", textContent: "Aparece depois da primeira sincronização." }));
+        : el("div", { class: "vazio", textContent: termo ? "Nada encontrado." : "Aparece depois da primeira sincronização." }));
   }
 
   function dialogoCategoria(c = null) {
@@ -146,5 +156,6 @@ export async function telaCategorias(raiz) {
   }
 
   render();
-  raiz.append(painelRegras, el("div", { class: "duas-colunas" }, painelCats, painelPluggy));
+  raiz.append(el("section", { class: "painel", style: { padding: "12px 16px" } }, busca),
+    painelRegras, el("div", { class: "duas-colunas" }, painelCats, painelPluggy));
 }

@@ -59,18 +59,44 @@ export async function telaVisao(raiz) {
       } })),
     listaAlertas);
 
+  // Filtro dos alertas (fica lembrado neste navegador).
+  const FILTROS_ALERTA = [
+    ["todos", "Todos", () => true],
+    ["nao_vistos", "Não vistos", (a) => !a.lido],
+    ["gastos", "Gastos novos", (a) => a.tipo === "gasto_novo"],
+    ["fixos", "Fixos", (a) => a.tipo === "fixo_atrasado" || a.tipo === "valor_diferente"],
+    ["avisos", "Avisos", (a) => ["duplicado", "assinatura_nova", "aumento_preco", "gasto_atipico", "orcamento"].includes(a.tipo)],
+  ];
+  let filtroAlerta = localStorage.getItem("filtroAlertas") ?? "todos";
+  let ultimo = alertas;
+  const chipsAlerta = el("div", { class: "atalhos", style: { marginBottom: "6px" } });
+
   function renderAlertas(m) {
-    listaAlertas.replaceChildren();
+    ultimo = m;
+    chipsAlerta.replaceChildren(...FILTROS_ALERTA.map(([k, rotulo, f]) => {
+      const n = m.alertas.filter(f).length;
+      return el("button", { type: "button", class: filtroAlerta === k ? "ativo" : "", textContent: `${rotulo} (${n})`, onclick: () => {
+        filtroAlerta = k;
+        localStorage.setItem("filtroAlertas", k);
+        renderAlertas(ultimo);
+      } });
+    }));
+    listaAlertas.replaceChildren(chipsAlerta);
     if (m.ultimaSincronizacao?.erro) listaAlertas.append(el("div", { class: "erro", textContent: "Última sincronização falhou: " + m.ultimaSincronizacao.erro }));
-    if (!m.alertas.length) {
-      listaAlertas.append(el("div", { class: "vazio", textContent: "Nenhum gasto novo ainda. Os alertas aparecem aqui a cada sincronização." }));
+    const filtro = (FILTROS_ALERTA.find(([k]) => k === filtroAlerta) ?? FILTROS_ALERTA[0])[2];
+    const lista = m.alertas.filter(filtro);
+    if (!lista.length) {
+      listaAlertas.append(el("div", { class: "vazio", textContent: m.alertas.length
+        ? "Nenhum alerta com esse filtro."
+        : "Nenhum gasto novo ainda. Os alertas aparecem aqui a cada sincronização." }));
       return;
     }
-    for (const a of m.alertas.slice(0, 15)) {
+    for (const a of lista.slice(0, 20)) {
       listaAlertas.append(el("div", { class: "alerta" + (a.lido ? "" : " novo") },
         el("div", { class: "info" }, a.titulo, el("div", { class: "sub", textContent: detalheAlerta(a) })),
         el("div", { class: a.tipo === "gasto_novo" ? "neg" : "", textContent: (a.tipo === "gasto_novo" ? "−" : "") + brl(a.valor) })));
     }
+    if (lista.length > 20) listaAlertas.append(el("div", { class: "sub", style: { paddingTop: "8px" }, textContent: `Mostrando 20 de ${lista.length}.` }));
   }
   renderAlertas(alertas);
 
