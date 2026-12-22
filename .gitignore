@@ -9,3 +9,6 @@ backups/
 public/vendor/
 .env*
 !.env.example
+
+# Arquivo do widget do celular (contém o token)
+widget/

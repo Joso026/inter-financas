@@ -21,7 +21,24 @@ Sem `WIDGET_TOKEN` configurado, o endereço responde sempre "Não autorizado".
 
 **Para revogar** (celular perdido, endereço vazado): gere outro token, troque na Vercel e faça Redeploy. O antigo para de funcionar na hora.
 
-## 3. Montar o widget no KWGT
+## 3. Caminho rápido: arquivo pronto
+
+1. Copie a linha `WIDGET_TOKEN=...` (do passo 1) para o `.env` do projeto.
+2. Gere o arquivo do widget:
+
+   ```powershell
+   cd C:\inter-financas; npm run gerar-widget -- https://SEU-PAINEL.vercel.app
+   ```
+
+   Ele cria `widget\inter-financas.kwgt`, que fica fora do git porque contém o token.
+3. Passe o arquivo para o celular por cabo USB ou pelo seu Google Drive. Não use chat nem e-mail.
+4. No celular, coloque um widget **KWGT 4×2** na tela inicial e toque nele para abrir o editor. Toque no ícone de **importar** (pasta) e escolha o arquivo.
+5. Opcional: selecione o fundo e configure **Toque → Abrir link** com o endereço do painel.
+6. Salve (ícone de disquete).
+
+O arquivo segue o formato de presets que outros projetos geram por script, mas não foi testado num celular. Se o KWGT recusar o arquivo ou algum texto aparecer vazio, use a montagem manual abaixo. Dependendo da versão, importar arquivos pode exigir o **KWGT Pro**.
+
+## 4. Montagem manual no KWGT
 
 1. Instale o **KWGT** na Play Store.
 2. Na tela inicial, segure um espaço vazio e escolha **Widgets → KWGT**. Coloque um widget 2×2 ou 4×2.
