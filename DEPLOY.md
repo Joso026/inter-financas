@@ -25,6 +25,7 @@ npm run gerar-senha
 | `APP_SENHA_HASH` | gerado no passo 1 |
 | `APP_SEGREDO` | gerado no passo 1 |
 | `CRON_SECRET` | gerado no passo 1 |
+| `WIDGET_TOKEN` | opcional, para o widget do celular: veja WIDGET.md |
 
 5. Clique em **Deploy**.
 

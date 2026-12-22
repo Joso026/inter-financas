@@ -12,7 +12,8 @@
     "migrar": "tsc && node dist/migrar.js",
     "backup": "tsc && node dist/backup.js",
     "copiar-banco": "tsc && node dist/copiar-banco.js",
-    "gerar-senha": "tsc && node dist/gerar-senha.js"
+    "gerar-senha": "tsc && node dist/gerar-senha.js",
+    "gerar-token-widget": "tsc && node dist/gerar-token-widget.js"
   },
   "engines": {
     "node": "22.x"

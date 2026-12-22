@@ -8,6 +8,7 @@ import "./api-plano.js";
 import { sincronizar } from "./sync.js";
 import { cronAutorizado, login, loginAtivo, logout, sessaoValida, verificarConfiguracao } from "./auth.js";
 import { ErroHttp, json, lerCorpo, servirArquivo } from "./http.js";
+import { ehRotaWidget, resumoWidget, widgetAutorizado } from "./widget.js";
 
 const PUBLICO = new URL("../public/", import.meta.url);
 const CHART_JS = new URL("../node_modules/chart.js/dist/", import.meta.url);
@@ -38,7 +39,7 @@ export async function tratar(req: IncomingMessage, res: ServerResponse, opcoes: 
     }
 
     if (caminho.startsWith("/api/")) {
-      // Rotas abertas: login, logout, estado da sessão e o agendador.
+      // Rotas abertas: login, logout, estado da sessão, o agendador e o widget (cada um com sua própria checagem).
       if (caminho === "/api/login" && req.method === "POST") return json(res, 200, await login(req, res, (await lerCorpo(req)).senha));
       if (caminho === "/api/logout" && req.method === "POST") return json(res, 200, logout(req, res));
       if (caminho === "/api/sessao" && req.method === "GET") return json(res, 200, { loginAtivo, autenticado: sessaoValida(req) });
@@ -46,6 +47,13 @@ export async function tratar(req: IncomingMessage, res: ServerResponse, opcoes: 
         if (!cronAutorizado(req)) throw new ErroHttp(401, "Não autorizado");
         const r = await sincronizarAgora();
         return json(res, 200, { ok: true, novas: r.novas, alertas: r.alertas });
+      }
+
+      if (ehRotaWidget(caminho) && req.method === "GET") {
+        // Widget do celular: token próprio (WIDGET_TOKEN), só leitura deste resumo.
+        if (!widgetAutorizado(req, caminho)) throw new ErroHttp(401, "Não autorizado");
+        res.setHeader("Cache-Control", "no-store");
+        return json(res, 200, await resumoWidget());
       }
 
       verificarConfiguracao();
