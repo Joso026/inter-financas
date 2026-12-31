@@ -38,16 +38,16 @@ async function mediasVariaveis(mesAtual: string) {
       select tipo, padrao_descricao from recorrentes where ativo and padrao_descricao is not null`,
   ]);
   const meses = new Set<string>();
-  let gastoTotal = 0, ganhoTotal = 0, gastoNoMes = 0, ganhoNoMes = 0;
+  let gastoTotal = 0, ganhoTotal = 0, gastoNoMes = 0;
   for (const l of linhas) {
     if (!l.atual) meses.add(l.mes);
     if (ehDeFixo(l, fixos)) continue;
     if (l.atual) {
-      if (l.valor < 0) gastoNoMes -= l.valor; else ganhoNoMes += l.valor;
+      if (l.valor < 0) gastoNoMes -= l.valor;
     } else if (l.valor < 0) gastoTotal -= l.valor; else ganhoTotal += l.valor;
   }
   const n = Math.max(1, meses.size);
-  return { mesesNaMedia: meses.size, gastoMedio: gastoTotal / n, ganhoMedio: ganhoTotal / n, gastoNoMes, ganhoNoMes };
+  return { mesesNaMedia: meses.size, gastoMedio: gastoTotal / n, ganhoMedio: ganhoTotal / n, gastoNoMes };
 }
 
 /** Saldo das contas correntes no fim de cada um dos últimos meses, reconstruído a partir do saldo atual. */
@@ -108,7 +108,7 @@ export async function projetar(opcoes: { meses?: number; ganhosVariaveis?: boole
   const gastosAPagar = arred(pendentes.filter((p) => p.tipo === "gasto").reduce((s, p) => s + p.valor_previsto, 0));
   const parcelasMes = parcelasDe(mesAtual);
   const variaveisRestantes = arred((medias.gastoMedio / diasMes) * diasRestantes);
-  const ganhosVarRestantes = comGanhosVar ? arred(Math.max(0, medias.ganhoMedio - medias.ganhoNoMes)) : 0;
+  const ganhosVarRestantes = comGanhosVar ? arred((medias.ganhoMedio / diasMes) * diasRestantes) : 0; // proporcional aos dias, como os gastos
   const saldoFimMes = arred(saldoAtual + ganhosAReceber + ganhosVarRestantes - gastosAPagar - parcelasMes - variaveisRestantes);
 
   // ── Próximos meses ──
