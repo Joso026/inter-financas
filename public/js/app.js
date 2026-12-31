@@ -1,4 +1,4 @@
-// Navegação por abas (hash), botão de sincronizar e contador de alertas.
+// Navegação pelo menu lateral (hash), botão de sincronizar e contador de alertas.
 import { api, dataHoraBR, toast, brl } from "./util.js";
 import { telaVisao } from "./telas/visao.js";
 import { telaExtrato } from "./telas/extrato.js";
@@ -15,7 +15,11 @@ let naoLidosAnterior = null;
 async function navegar() {
   const [, nome = "visao", ...resto] = location.hash.split("/");
   const tela = TELAS[nome] ?? telaVisao;
-  document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("ativa", a.getAttribute("href") === `#/${nome}`));
+  document.querySelectorAll(".lateral nav a").forEach((a) => {
+    const ativa = a.getAttribute("href") === `#/${nome}`;
+    a.classList.toggle("ativa", ativa);
+    if (ativa) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
   // Gráficos da tela anterior: libera antes de trocar (senão ficam presos na memória).
   if (window.Chart) Object.values(window.Chart.instances).forEach((g) => g.destroy());
   conteudo.replaceChildren();
@@ -29,9 +33,11 @@ async function navegar() {
 export async function atualizarAlertas() {
   try {
     const m = await api("/api/alertas");
-    const badge = document.getElementById("badge");
-    badge.hidden = m.naoLidos === 0;
-    badge.textContent = m.naoLidos;
+    // Um sino no menu lateral e outro na barra do celular.
+    document.querySelectorAll(".badge-alertas").forEach((badge) => {
+      badge.hidden = m.naoLidos === 0;
+      badge.textContent = m.naoLidos;
+    });
     document.title = m.naoLidos ? `(${m.naoLidos}) Minhas finanças` : "Minhas finanças";
     const s = m.ultimaSincronizacao;
     document.getElementById("meta").textContent = s
@@ -48,6 +54,25 @@ export async function atualizarAlertas() {
     return null;
   }
 }
+
+// Menu lateral como gaveta em telas estreitas.
+const btnMenu = document.getElementById("btnMenu");
+const menuLateral = document.getElementById("menuLateral");
+function abrirMenu(aberto) {
+  document.body.classList.toggle("menu-aberto", aberto);
+  btnMenu.setAttribute("aria-expanded", String(aberto));
+}
+btnMenu.addEventListener("click", () => {
+  abrirMenu(true);
+  (menuLateral.querySelector("nav a.ativa") ?? menuLateral.querySelector("nav a")).focus();
+});
+document.getElementById("fundoMenu").addEventListener("click", () => abrirMenu(false));
+menuLateral.addEventListener("click", (ev) => { if (ev.target.closest("a")) abrirMenu(false); });
+document.addEventListener("keydown", (ev) => {
+  if (ev.key !== "Escape" || !document.body.classList.contains("menu-aberto")) return;
+  abrirMenu(false);
+  btnMenu.focus();
+});
 
 document.getElementById("btnSincronizar").addEventListener("click", async (ev) => {
   const b = ev.currentTarget;
