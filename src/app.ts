@@ -5,6 +5,7 @@ import { api, pluggy } from "./api.js";
 import "./api-fixos.js";
 import "./api-analises.js";
 import "./api-plano.js";
+import "./api-desafio.js";
 import { sincronizar } from "./sync.js";
 import { cronAutorizado, login, loginAtivo, logout, sessaoValida, verificarConfiguracao } from "./auth.js";
 import { ErroHttp, json, lerCorpo, servirArquivo } from "./http.js";

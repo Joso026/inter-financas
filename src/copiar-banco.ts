@@ -9,6 +9,7 @@ import { criarCliente } from "./db.js";
 const TABELAS = [
   "categorias", "contas", "recorrentes", "transacoes", "regras", "ocorrencias", "alertas",
   "sincronizacoes", "sugestoes_ignoradas", "orcamentos", "metas", "metas_aportes", "fechamentos",
+  "desafios", "desafios_depositos",
 ];
 const LOTE = 500;
 

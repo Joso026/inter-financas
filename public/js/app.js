@@ -7,8 +7,9 @@ import { telaFixos } from "./telas/fixos.js";
 import { telaProjecoes } from "./telas/projecoes.js";
 import { telaAnalises } from "./telas/analises.js";
 import { telaPlano } from "./telas/plano.js";
+import { telaDesafio } from "./telas/desafio.js";
 
-const TELAS = { visao: telaVisao, extrato: telaExtrato, categorias: telaCategorias, fixos: telaFixos, projecoes: telaProjecoes, analises: telaAnalises, plano: telaPlano };
+const TELAS = { visao: telaVisao, extrato: telaExtrato, categorias: telaCategorias, fixos: telaFixos, projecoes: telaProjecoes, analises: telaAnalises, plano: telaPlano, desafio: telaDesafio };
 const conteudo = document.getElementById("conteudo");
 let naoLidosAnterior = null;
 
