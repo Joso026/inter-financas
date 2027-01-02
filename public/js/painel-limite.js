@@ -9,15 +9,15 @@ export function painelLimite({ limite: l, gastosSemCadastro }) {
     ? `até ${diaMes(l.ate)}, véspera de “${l.recebimento.nome}”`
     : `até o fim do mês (${diaMes(l.ate)})`;
   const explicacao = l.falta > 0
-    ? `As contas já previstas passam do dinheiro disponível ${quando}.`
+    ? `Faltam ${brl(l.falta)} para pagar o que já está previsto ${quando}.`
     : l.livre > 0
       ? `${brl(l.livre)} livres para ${dias(l.dias)}, contando hoje, ${quando}.`
       : `O dinheiro disponível já está todo comprometido ${quando}.`;
   return el("section", { class: "painel" },
-    el("h2", {}, l.falta > 0 ? "Faltam para fechar as contas" : "Você pode gastar por dia"),
-    el("div", { class: `numero-grande ${l.falta > 0 ? "neg" : l.porDia > 0 ? "pos" : ""}`, textContent: brl(l.falta > 0 ? l.falta : l.porDia) }),
+    el("h2", {}, "Você pode gastar por dia"),
+    el("div", { class: `numero-grande ${l.falta > 0 ? "neg" : l.porDia > 0 ? "pos" : ""}`, textContent: brl(l.porDia) }),
     el("p", { class: "sub", textContent: explicacao }),
-    gastosSemCadastro ? el("p", { class: "sub" }, `${gastosSemCadastro} gasto(s) que parecem fixos não estão cadastrados, então o valor real pode ser menor. `,
+    gastosSemCadastro ? el("p", { class: "sub" }, `${gastosSemCadastro} gasto(s) que parecem fixos não estão cadastrados, então ${l.falta > 0 ? "a falta pode ser maior" : "o valor real pode ser menor"}. `,
       el("a", { href: "#/fixos", textContent: "Ver sugestões" })) : null,
     el("details", {},
       el("summary", { textContent: "Como chegamos nesse valor" }),
