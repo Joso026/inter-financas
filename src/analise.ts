@@ -1,9 +1,11 @@
 // Sugestões automáticas de fixos a partir do histórico e projeção das parcelas do cartão.
 import { sql } from "./db.js";
-import { normalizar } from "./categorizacao.js";
+import { chaveDescricao, normalizar } from "./texto.js";
 import { casaPadrao } from "./fixos.js";
 import { contaNosTotais, noDiaADia } from "./filtros.js";
 import { diferencaDias, hojeISO, inicioMes, paraData, somarDias } from "./datas.js";
+
+export { chaveDescricao };
 
 const MIN_MESES = 3;
 const TOLERANCIA_SUGESTAO = 0.2; // 20% em torno da mediana
@@ -12,18 +14,6 @@ function mediana(nums: number[]): number {
   const s = [...nums].sort((a, b) => a - b);
   const m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
-
-/** Palavras iniciais da descrição até o primeiro "token" com número (datas, códigos, parcelas). */
-export function chaveDescricao(descricao: string): string {
-  const tokens = normalizar(descricao).split(" ").filter(Boolean);
-  const out: string[] = [];
-  for (const t of tokens) {
-    if (/\d/.test(t)) break;
-    out.push(t);
-    if (out.length === 4) break;
-  }
-  return out.join(" ");
 }
 
 function tituloBonito(chave: string): string {

@@ -38,6 +38,9 @@ function filtrosTransacoes(p: URLSearchParams) {
     ${classe === "fixos" ? sql`and t.recorrente_id is not null`
       : classe === "nao_fixos" ? sql`and t.recorrente_id is null`
       : classe === "parcelados" ? sql`and t.parcelas_total > 1`
+      : classe === "totais"
+        // Mesma regra dos totais do painel. O `c` de dentro é a categoria (o de fora é a conta).
+        ? sql`and exists (select 1 from (select 1) um left join categorias c on c.id = t.categoria_id where ${categoriaConta()})`
       : classe === "manual" ? sql`and t.categoria_manual` : sql``}
     ${min != null ? sql`and abs(t.valor) >= ${min}` : sql``}
     ${max != null ? sql`and abs(t.valor) <= ${max}` : sql``}`;

@@ -51,7 +51,7 @@ export async function telaExtrato(raiz, params) {
     el("option", { value: "saida", textContent: "Só saídas", selected: f.tipo === "saida" }),
     el("option", { value: "entrada", textContent: "Só entradas", selected: f.tipo === "entrada" }));
   const selClasse = el("select", {},
-    [["", "Todos os lançamentos"], ["fixos", "Só fixos"], ["nao_fixos", "Sem os fixos"], ["parcelados", "Parcelados"], ["manual", "Categoria alterada à mão"]]
+    [["", "Todos os lançamentos"], ["fixos", "Só fixos"], ["nao_fixos", "Sem os fixos"], ["totais", "Só o que entra nos totais"], ["parcelados", "Parcelados"], ["manual", "Categoria alterada à mão"]]
       .map(([v, t]) => el("option", { value: v, textContent: t, selected: f.classe === v })));
   const btnLimpar = el("button", { type: "button", class: "discreto", textContent: "Limpar filtros", onclick: () => {
     const alvo = "#/extrato/periodo=mes";

@@ -1,5 +1,8 @@
 // Decide a categoria de uma transação: regras do usuário > mapeamento Pluggy > sem categoria.
 import { sql } from "./db.js";
+import { normalizar } from "./texto.js";
+
+export { normalizar };
 
 export interface Regra {
   id: number;
@@ -18,19 +21,6 @@ export interface DadosCategorizacao {
   conta_id: string;
   valor: number;
   categoria_pluggy: string | null;
-}
-
-/**
- * Minúsculas, sem acentos e sem pontuação, para que "IFOOD *Restaurante São João"
- * case com "ifood restaurante sao joao".
- */
-export function normalizar(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
 }
 
 export function regraCasa(r: Pick<Regra, "padrao" | "modo" | "conta_id" | "valor_min" | "valor_max">, t: DadosCategorizacao): boolean {

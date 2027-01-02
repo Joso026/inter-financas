@@ -1,6 +1,6 @@
 # Plano 2: avisar antes do gasto
 
-Status: **aprovado em 02/01/2027** · Fase 1 implementada em 02/01/2027, aguardando conferência · plano para quitar dívidas (Fase 4) antecipado e implementado em 02/01/2027 · Fase 2 implementada em 02/01/2027, falta conectar ou importar os outros bancos · Fase 3 implementada em 02/01/2027 · Fase 4 completa em 02/01/2027 · Fase 5 não iniciada
+Status: **aprovado em 02/01/2027** · Fase 1 implementada em 02/01/2027, aguardando conferência · plano para quitar dívidas (Fase 4) antecipado e implementado em 02/01/2027 · Fase 2 implementada em 02/01/2027, falta conectar ou importar os outros bancos · Fase 3 implementada em 02/01/2027 · Fase 4 completa em 02/01/2027 · Fase 5 implementada em 02/01/2027
 
 Escopo: as 10 ideias aprovadas no brainstorm. O modo casal (segundo acesso, divisão de gastos) está fora.
 
@@ -77,7 +77,7 @@ Cada fase termina com testes, um commit e a sua conferência. As fases 1 e 3 a 5
 
 **Pronto quando:** os cálculos batem com exemplos conferidos à mão.
 
-### Fase 5. Assistente de perguntas (ideia 11)
+### Fase 5. Assistente de perguntas (ideia 11) ✅
 
 - Nova tela "Perguntas", **sem IA**: cerca de 10 perguntas prontas, com mês, categoria e conta à escolha. Exemplos: "Por que gastei mais este mês?", "Quanto gastei em X?", "O que mudou desde o mês passado?".
 - As respostas saem de consultas fixas, com link para os lançamentos. Custo zero, e nenhum dado sai do painel.

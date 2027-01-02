@@ -102,6 +102,7 @@ Para abrir uma segunda cópia do painel sem sincronizar (útil para testes), def
 - **Projeções:** simulador "posso comprar?", saldo previsto no fim do mês e nos próximos meses, com gráfico do saldo real e projetado e das entradas e saídas previstas.
 - **Análises:** gastos por categoria (com a média de referência) e evolução mensal.
 - **Plano:** diagnóstico com plano de ação, plano para quitar dívidas, orçamentos, metas e fechamentos mensais. Mostra também por quantos meses o dinheiro guardado paga o essencial e uma renda segura para quem ganha valores diferentes a cada mês (salário nivelado).
+- **Perguntas:** 10 perguntas prontas (por que gastei mais, onde gastei, juros pagos…), com mês, conta e categoria à escolha. Sem IA: as respostas saem dos lançamentos e têm link para o Extrato.
 - **Contas:** nome e papel de cada conta (dia a dia, dinheiro guardado ou só acompanhar), importação de extrato em OFX ou CSV e transferências entre contas para confirmar. Reimportar o mesmo extrato não duplica lançamentos.
 - **Categorias e regras:** cadastro de categorias, regras com prévia do que capturam e mapeamento das categorias da Pluggy.
 
@@ -126,6 +127,7 @@ Para abrir uma segunda cópia do painel sem sincronizar (útil para testes), def
 | `src/extrato-arquivo.ts`, `src/transferencias.ts` | Leitura de OFX e CSV e busca de pares entre contas (cobertas por testes) |
 | `src/calculo-guardar.ts`, `src/guardar.ts`, `src/api-guardar.ts` | Reserva em meses, orçamento da semana e assinaturas (cálculos cobertos por testes) |
 | `src/calculo-renda.ts`, `src/renda.ts` | Salário nivelado (cálculo coberto por testes) |
+| `src/calculo-perguntas.ts`, `src/api-perguntas.ts` | Respostas da tela Perguntas (cálculos cobertos por testes) |
 | `testes/*.test.mjs` | Testes automáticos (`npm test`) |
 | `src/api-analises.ts` | Endpoints de projeção e análises |
 | `src/inteligencia.ts` | Alertas inteligentes e situação dos orçamentos |
