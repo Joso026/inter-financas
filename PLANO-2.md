@@ -1,6 +1,6 @@
 # Plano 2: avisar antes do gasto
 
-Status: **aprovado em 02/01/2027** · Fase 1 implementada em 02/01/2027, aguardando conferência · plano para quitar dívidas (Fase 4) antecipado e implementado em 02/01/2027 · Fase 2 implementada em 02/01/2027, falta conectar ou importar os outros bancos · Fase 3 implementada em 02/01/2027 · restante não iniciado
+Status: **aprovado em 02/01/2027** · Fase 1 implementada em 02/01/2027, aguardando conferência · plano para quitar dívidas (Fase 4) antecipado e implementado em 02/01/2027 · Fase 2 implementada em 02/01/2027, falta conectar ou importar os outros bancos · Fase 3 implementada em 02/01/2027 · Fase 4 completa em 02/01/2027 · Fase 5 não iniciada
 
 Escopo: as 10 ideias aprovadas no brainstorm. O modo casal (segundo acesso, divisão de gastos) está fora.
 
@@ -69,10 +69,10 @@ Cada fase termina com testes, um commit e a sua conferência. As fases 1 e 3 a 5
 
 **Pronto quando:** cada número abre os lançamentos que o formam.
 
-### Fase 4. Renda e dívidas (ideias 7 e 8)
+### Fase 4. Renda e dívidas (ideias 7 e 8) ✅
 
 - Migração `011_dividas.sql` ✅: tabela `dividas` (nome, saldo, juros ao mês, parcela, atraso, fixo ligado).
-- **Salário nivelado:** usa os meses completos do histórico e sugere uma renda segura, igual à média dos 3 meses mais fracos. Mostra quanto separar nos meses bons e quanto usar nos fracos.
+- **Salário nivelado** ✅ (na tela Plano, sem migração): usa os meses completos do histórico e sugere uma renda segura, igual à média dos 3 meses mais fracos. Mostra quanto separar nos meses bons e quanto usar nos fracos.
 - **Plano para quitar dívidas** ✅ (na tela Plano, antecipado): compara pagar primeiro a de maior juro e a de menor saldo, com data de término e total de juros de cada uma. Avisa se a parcela não cobre os juros. Sem dívidas cadastradas, a seção fica recolhida.
 
 **Pronto quando:** os cálculos batem com exemplos conferidos à mão.

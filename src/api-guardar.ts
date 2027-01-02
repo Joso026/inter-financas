@@ -1,11 +1,14 @@
-// Endpoints da reserva em meses e das assinaturas. O painel não cancela nada: só lembra a decisão e avisa.
+// Endpoints da reserva em meses, do salário nivelado e das assinaturas. O painel não cancela nada: só lembra a decisão e avisa.
 import { sql } from "./db.js";
 import { api } from "./api.js";
 import { listarAssinaturas, situacaoReserva } from "./guardar.js";
+import { situacaoRenda } from "./renda.js";
 import { hojeISO } from "./datas.js";
 import { ErroHttp, texto } from "./http.js";
 
 api.get("/api/reserva", () => situacaoReserva());
+
+api.get("/api/renda", () => situacaoRenda());
 
 api.put("/api/categorias/:id/essencial", async ({ params, corpo }) => {
   const { essencial } = await corpo();

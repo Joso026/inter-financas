@@ -2,6 +2,7 @@
 import { api, brl, dataBR, el, iso, opcoesCategorias, toast, trocar } from "../util.js";
 import { painelDividas } from "../painel-dividas.js";
 import { painelReserva } from "../painel-reserva.js";
+import { painelRenda } from "../painel-renda.js";
 
 const NIVEL = {
   critico: { icone: "!", rotulo: "Crítico" },
@@ -26,7 +27,8 @@ export async function telaPlano(raiz) {
   const pFech = el("section", { class: "painel" });
   const dividas = painelDividas({ aoMudar: () => carregarDiagnostico() });
   const reserva = painelReserva();
-  raiz.append(pDiag, dividas.painel, reserva.painel, el("div", { class: "duas-colunas" }, pOrc, pMetas), pFech);
+  const renda = painelRenda();
+  raiz.append(pDiag, dividas.painel, renda.painel, reserva.painel, el("div", { class: "duas-colunas" }, pOrc, pMetas), pFech);
 
   // ── Diagnóstico ──
   async function carregarDiagnostico() {
@@ -273,5 +275,5 @@ export async function telaPlano(raiz) {
           el("span", { class: "valor", textContent: brl(c.total) }))))));
   }
 
-  await Promise.all([carregarDiagnostico(), dividas.carregar(), reserva.carregar(), carregarOrcamentos(), carregarMetas(), carregarFechamentos()]);
+  await Promise.all([carregarDiagnostico(), dividas.carregar(), renda.carregar(), reserva.carregar(), carregarOrcamentos(), carregarMetas(), carregarFechamentos()]);
 }
