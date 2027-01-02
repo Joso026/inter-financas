@@ -4,6 +4,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { sql } from "./db.js";
 import { projetar } from "./projecao.js";
+import { contaNosTotais } from "./filtros.js";
+import { situacaoLimite } from "./limite.js";
 import { hojeISO, inicioMes } from "./datas.js";
 
 const PREFIXO = "/api/widget/";
@@ -29,20 +31,23 @@ const brl = (v: number) =>
 const horaSP = (d: Date) =>
   d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
+const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
 export async function resumoWidget() {
   const hoje = hojeISO();
   const mes = inicioMes(hoje);
-  const [p, [totais], [ultimo], [{ atrasados }], [{ alertas }], [sync]] = await Promise.all([
+  const [p, lim, [totais], [ultimo], [{ atrasados }], [{ alertas }], [sync]] = await Promise.all([
     projetar({ meses: 1, ganhosVariaveis: true }),
+    situacaoLimite(),
     sql<{ entradas: number; saidas: number; gasto_hoje: number }[]>`
       select coalesce(sum(t.valor) filter (where t.valor > 0), 0) as entradas,
              coalesce(-sum(t.valor) filter (where t.valor < 0), 0) as saidas,
              coalesce(-sum(t.valor) filter (where t.valor < 0 and t.data = ${hoje}), 0) as gasto_hoje
       from transacoes t left join categorias c on c.id = t.categoria_id
-      where t.data >= ${mes} and not coalesce(c.ignorar_em_totais, false)`,
+      where t.data >= ${mes} and ${contaNosTotais()}`,
     sql<{ data: string; descricao: string; valor: number }[]>`
       select t.data, t.descricao, t.valor from transacoes t left join categorias c on c.id = t.categoria_id
-      where t.valor < 0 and not coalesce(c.ignorar_em_totais, false)
+      where t.valor < 0 and ${contaNosTotais()}
       order by t.data desc, t.id desc limit 1`,
     sql<{ atrasados: number }[]>`
       select count(*)::int as atrasados from ocorrencias
@@ -50,12 +55,19 @@ export async function resumoWidget() {
     sql<{ alertas: number }[]>`select count(*)::int as alertas from alertas where not lido`,
     sql<{ fim: Date | null; erro: string | null }[]>`select fim, erro from sincronizacoes order by id desc limit 1`,
   ]);
+  const proxima = lim.proximas.find((c) => c.tipo === "gasto");
   const resultado = totais.entradas - totais.saidas;
   return {
     saldo: p.saldoAtual,
     saldoTxt: brl(p.saldoAtual),
     previstoFimMes: p.mes.saldoFimMes,
     previstoFimMesTxt: brl(p.mes.saldoFimMes),
+    limiteDia: lim.limite.porDia,
+    limiteDiaTxt: lim.limite.falta > 0 ? `faltam ${brl(lim.limite.falta)}` : brl(lim.limite.porDia),
+    limiteAteTxt: diaMes(lim.limite.ate),
+    proximaContaTxt: proxima
+      ? `${proxima.nome.slice(0, 24)} · ${brl(proxima.valor)} · ${proxima.atrasada ? "venceu" : "vence"} ${diaMes(proxima.vencimento)}`
+      : "nenhuma nos próximos 7 dias",
     gastoMes: totais.saidas,
     gastoMesTxt: brl(totais.saidas),
     entradasMesTxt: brl(totais.entradas),

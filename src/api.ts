@@ -5,6 +5,7 @@ import { config } from "./config.js";
 import { PluggyClient } from "./pluggy.js";
 import { sincronizar } from "./sync.js";
 import { recategorizar, regraCasa, Categorizador } from "./categorizacao.js";
+import { categoriaConta, contaNosTotais } from "./filtros.js";
 import { ErroHttp, Roteador, dataISO, inteiro, numero, texto, type Contexto } from "./http.js";
 
 export const pluggy = new PluggyClient(config.clientId, config.clientSecret);
@@ -69,25 +70,25 @@ api.get("/api/resumo", async ({ url }) => {
 
   const [contas, [mes], categoriasMes, [sync], [saldoFim]] = await Promise.all([
     sql`
-      select id, nome, numero, tipo, subtipo, saldo, moeda, limite, limite_disponivel, atualizado_em
+      select id, nome, numero, tipo, subtipo, papel, saldo, moeda, limite, limite_disponivel, atualizado_em
       from contas order by tipo, nome`,
     sql`
       select coalesce(sum(t.valor) filter (where t.valor > 0), 0) as entradas,
              coalesce(-sum(t.valor) filter (where t.valor < 0), 0) as saidas
       from transacoes t left join categorias c on c.id = t.categoria_id
-      where t.data >= ${comp} and t.data < ${prox} and not coalesce(c.ignorar_em_totais, false)`,
+      where t.data >= ${comp} and t.data < ${prox} and ${contaNosTotais()}`,
     sql`
       select c.id, coalesce(c.nome, 'Sem categoria') as nome, coalesce(c.cor, '#bdbdbd') as cor, c.icone,
              -sum(t.valor) as total
       from transacoes t left join categorias c on c.id = t.categoria_id
-      where t.data >= ${comp} and t.data < ${prox} and t.valor < 0 and not coalesce(c.ignorar_em_totais, false)
+      where t.data >= ${comp} and t.data < ${prox} and t.valor < 0 and ${contaNosTotais()}
       group by c.id order by total desc limit 8`,
     sql`select inicio, fim, novas, erro from sincronizacoes order by id desc limit 1`,
     // Saldo das contas correntes no fim do mês escolhido = saldo de hoje − movimentos posteriores.
     sql<{ saldo: number }[]>`
-      select (select coalesce(sum(saldo), 0) from contas where tipo = 'BANK')
+      select (select coalesce(sum(saldo), 0) from contas where tipo = 'BANK' and papel = 'dia_a_dia')
            - (select coalesce(sum(t.valor), 0) from transacoes t join contas c on c.id = t.conta_id
-              where c.tipo = 'BANK' and t.data >= ${prox}) as saldo`,
+              where c.tipo = 'BANK' and c.papel = 'dia_a_dia' and t.data >= ${prox}) as saldo`,
   ]);
   return {
     competencia: comp,
@@ -129,8 +130,8 @@ api.get("/api/transacoes", async ({ url }) => {
   const filtros = filtrosTransacoes(p);
   const [totais] = await sql`
     select count(*)::int as total,
-           coalesce(sum(t.valor) filter (where t.valor > 0 and not coalesce(c.ignorar_em_totais, false)), 0) as entradas,
-           coalesce(-sum(t.valor) filter (where t.valor < 0 and not coalesce(c.ignorar_em_totais, false)), 0) as saidas
+           coalesce(sum(t.valor) filter (where t.valor > 0 and ${categoriaConta()}), 0) as entradas,
+           coalesce(-sum(t.valor) filter (where t.valor < 0 and ${categoriaConta()}), 0) as saidas
     from transacoes t left join categorias c on c.id = t.categoria_id
     where true ${filtros}`;
   return { ...totais, itens: await listarTransacoes(p, limite, offset) };

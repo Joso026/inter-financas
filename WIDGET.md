@@ -49,6 +49,8 @@ O arquivo segue o formato de presets que outros projetos geram por script, mas n
 |---|---|
 | Saldo | `$wg("https://SEU-PAINEL.vercel.app/api/widget/TOKEN", json, .saldoTxt)$` |
 | Previsto fim do mês | `$wg("https://SEU-PAINEL.vercel.app/api/widget/TOKEN", json, .previstoFimMesTxt)$` |
+| Quanto posso gastar por dia | `$wg("https://SEU-PAINEL.vercel.app/api/widget/TOKEN", json, .limiteDiaTxt)$` |
+| Próxima conta | `$wg("https://SEU-PAINEL.vercel.app/api/widget/TOKEN", json, .proximaContaTxt)$` |
 | Gasto no mês | `$wg("https://SEU-PAINEL.vercel.app/api/widget/TOKEN", json, .gastoMesTxt)$` |
 | Gasto hoje | `$wg("https://SEU-PAINEL.vercel.app/api/widget/TOKEN", json, .gastoHojeTxt)$` |
 | Último gasto | `$wg("https://SEU-PAINEL.vercel.app/api/widget/TOKEN", json, .ultimoGastoTxt)$` |
@@ -72,6 +74,9 @@ Troque `SEU-PAINEL` pelo domínio do painel e `TOKEN` pelo token gerado.
 |---|---|
 | `saldoTxt` / `saldo` | R$ 916,18 / 916.18 |
 | `previstoFimMesTxt` / `previstoFimMes` | R$ 3.083,79 |
+| `limiteDiaTxt` / `limiteDia` | R$ 42,50 / 42.5 (ou "faltam R$ 120,00" quando as contas passam do saldo) |
+| `limiteAteTxt` | 31/12 (até quando vale o limite) |
+| `proximaContaTxt` | Internet · R$ 99,90 · vence 23/12 |
 | `gastoMesTxt` / `gastoMes` | R$ 5.159,14 |
 | `entradasMesTxt` | R$ 4.100,73 |
 | `resultadoMesTxt` / `resultadoMes` | -R$ 1.058,41 / -1058.41 |

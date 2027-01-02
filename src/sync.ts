@@ -5,15 +5,12 @@ import { Categorizador } from "./categorizacao.js";
 import { alertarVarios, conciliar } from "./fixos.js";
 import { verificarAlertasInteligentes } from "./inteligencia.js";
 import { fecharMesAnteriorSeNecessario } from "./diagnostico.js";
+import { hojeISO, somarDias } from "./datas.js";
 
 const DIAS_HISTORICO_INICIAL = 365;
 const DIAS_JANELA = 10; // as execuções seguintes relêem só os últimos N dias
 
-function diasAtras(n: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString().slice(0, 10);
-}
+const diasAtras = (n: number) => somarDias(hojeISO(), -n);
 
 function linhaTransacao(t: Transacao, cat: Categorizador) {
   // Normaliza o sinal: saída sempre negativa, entrada sempre positiva (vale para conta e cartão).

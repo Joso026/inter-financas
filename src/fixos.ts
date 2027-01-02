@@ -7,6 +7,7 @@ export const MESES_HISTORICO = 12; // ocorrências geradas para trás
 export const MESES_FUTURO = 2;     // ocorrências geradas para frente
 export const JANELA_DIAS = 7;      // distância máxima entre vencimento e lançamento para conciliar sozinho
 const DIAS_ATRASO_ALERTA = 3;
+const DIAS_AVISO_VENCER = 3; // avisa esta quantidade de dias antes do vencimento
 
 export interface Recorrente {
   id: number;
@@ -154,12 +155,7 @@ export async function conciliar(): Promise<ResultadoConciliacao> {
   const novosAlertas: NovoAlerta[] = [];
 
   // Leituras independentes em paralelo (cada ida ao banco custa ~150 ms).
-  const [, pendentes, usadasLista, atrasadas] = await Promise.all([
-    // Alertas de atraso que perderam o sentido (ocorrência paga, ignorada ou apagada) somem se ainda não foram lidos.
-    sql`
-      delete from alertas a
-      where a.tipo = 'fixo_atrasado' and not a.lido and a.chave like 'atrasado:%'
-        and not exists (select 1 from ocorrencias o where 'atrasado:' || o.id = a.chave and o.status = 'pendente')`,
+  const [pendentes, usadasLista, atrasadas, aVencer] = await Promise.all([
     sql<(Recorrente & { oc_id: number; vencimento: string; oc_previsto: number; oc_competencia: string })[]>`
       select r.*, o.id as oc_id, o.vencimento, o.valor_previsto as oc_previsto, o.competencia as oc_competencia
       from ocorrencias o join recorrentes r on r.id = o.recorrente_id
@@ -172,6 +168,12 @@ export async function conciliar(): Promise<ResultadoConciliacao> {
       from ocorrencias o join recorrentes r on r.id = o.recorrente_id
       where o.status = 'pendente' and o.vencimento < ${somarDias(hoje, -DIAS_ATRASO_ALERTA)}
         and o.competencia >= ${recenteDesde}`,
+    // Gastos que vencem nos próximos dias: aviso antes, uma vez por ocorrência.
+    sql<{ id: number; nome: string; vencimento: string; valor_previsto: number; recorrente_id: number }[]>`
+      select o.id, r.nome, o.vencimento, o.valor_previsto, r.id as recorrente_id
+      from ocorrencias o join recorrentes r on r.id = o.recorrente_id
+      where o.status = 'pendente' and r.tipo = 'gasto'
+        and o.vencimento between ${hoje} and ${somarDias(hoje, DIAS_AVISO_VENCER)}`,
   ]);
 
   const pagas = new Set<number>();
@@ -225,8 +227,25 @@ export async function conciliar(): Promise<ResultadoConciliacao> {
       titulo: a.tipo === "gasto" ? `${a.nome}: pagamento não encontrado` : `${a.nome}: recebimento não encontrado`,
       valor: a.valor_previsto, detalhes: { vencimento: a.vencimento, recorrente_id: a.recorrente_id, data: a.vencimento } });
   }
+  for (const a of aVencer) {
+    if (pagas.has(a.id)) continue;
+    novosAlertas.push({ chave: `avencer:${a.id}`, tipo: "fixo_a_vencer", titulo: `${a.nome} vence em breve`,
+      valor: a.valor_previsto, detalhes: { vencimento: a.vencimento, recorrente_id: a.recorrente_id, data: a.vencimento } });
+  }
   res.alertas = await alertarVarios(novosAlertas);
+  await limparAlertasDeFixos(); // depois de conciliar, para valer já para o que acabou de ser pago
   return res;
+}
+
+/** Avisos de atraso e de vencimento que perderam o sentido (pago, ignorado, apagado ou já vencido) somem se não foram lidos. */
+async function limparAlertasDeFixos(): Promise<void> {
+  await sql`
+    delete from alertas a
+    where not a.lido and (
+      (a.tipo = 'fixo_atrasado' and a.chave like 'atrasado:%'
+        and not exists (select 1 from ocorrencias o where 'atrasado:' || o.id = a.chave and o.status = 'pendente'))
+      or (a.tipo = 'fixo_a_vencer' and a.chave like 'avencer:%'
+        and not exists (select 1 from ocorrencias o where 'avencer:' || o.id = a.chave and o.status = 'pendente' and o.vencimento >= ${hojeISO()})))`;
 }
 
 export interface NovoAlerta {
@@ -278,11 +297,13 @@ export async function marcarPago(ocorrenciaId: number, transacaoId: string | nul
         manual = ${manual}, atualizado_em = now()
       where id = ${ocorrenciaId}`;
   });
+  await limparAlertasDeFixos();
 }
 
 export async function ignorarOcorrencia(id: number): Promise<void> {
   await soltarTransacao(id);
   await sql`update ocorrencias set status = 'ignorado', transacao_id = null, valor_real = null, manual = true, atualizado_em = now() where id = ${id}`;
+  await limparAlertasDeFixos();
 }
 
 export async function reabrirOcorrencia(id: number): Promise<void> {

@@ -60,6 +60,9 @@ label.check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
 .painel { background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio); padding: 20px; min-width: 0; }
 @media (max-width: 900px) { .painel { overflow-x: auto; } } /* tabela larga rola no quadro, sem esticar a página */
 .painel > h2 { font-size: 15px; margin: 0 0 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.numero-grande { font-size: 40px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.form-linha { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+.form-linha input { width: 170px; }
 .duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 @media (max-width: 1130px) { .duas-colunas { grid-template-columns: 1fr; } }
 

@@ -2,6 +2,7 @@
 import { sql } from "./db.js";
 import { normalizar } from "./categorizacao.js";
 import { casaPadrao } from "./fixos.js";
+import { contaNosTotais, noDiaADia } from "./filtros.js";
 import { diferencaDias, hojeISO, inicioMes, paraData, somarDias } from "./datas.js";
 
 const MIN_MESES = 3;
@@ -48,7 +49,7 @@ export async function sugerirFixos(): Promise<Sugestao[]> {
   const transacoes: Linha[] = await sql<Linha[]>`
     select t.id, t.data, t.descricao, t.valor, t.categoria_id, c.nome as categoria_nome
     from transacoes t left join categorias c on c.id = t.categoria_id
-    where t.data >= ${desde} and t.recorrente_id is null and not coalesce(c.ignorar_em_totais, false)
+    where t.data >= ${desde} and t.recorrente_id is null and ${contaNosTotais()}
     order by t.data`;
   const ignoradas = new Set((await sql<{ chave: string }[]>`select chave from sugestoes_ignoradas`).map((x) => x.chave));
   const recorrentes = await sql<{ tipo: string; padrao_descricao: string | null; nome: string }[]>`
@@ -127,7 +128,8 @@ export async function parcelasFuturas(): Promise<{ compras: CompraParcelada[]; p
   const lista = await sql<{ conta_id: string; conta_nome: string; data: string; descricao: string; valor: number; parcela_atual: number; parcelas_total: number }[]>`
     select t.conta_id, c.nome as conta_nome, t.data, t.descricao, t.valor, t.parcela_atual, t.parcelas_total
     from transacoes t join contas c on c.id = t.conta_id
-    where t.parcelas_total > 1 and t.parcela_atual is not null and t.valor < 0 and t.data >= ${desde}`;
+    where t.parcelas_total > 1 and t.parcela_atual is not null and t.valor < 0 and t.data >= ${desde}
+      and ${noDiaADia()}`;
 
   // Uma mesma compra aparece uma vez por fatura; fica a parcela mais recente.
   const compras = new Map<string, (typeof lista)[number]>();

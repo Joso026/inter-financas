@@ -1,5 +1,5 @@
 // Plano: diagnóstico com plano de ação, orçamentos por categoria, metas e fechamentos mensais.
-import { api, brl, dataBR, el, opcoesCategorias, toast } from "../util.js";
+import { api, brl, dataBR, el, iso, opcoesCategorias, toast } from "../util.js";
 
 const NIVEL = {
   critico: { icone: "!", rotulo: "Crítico" },
@@ -200,7 +200,7 @@ export async function telaPlano(raiz) {
 
   function dialogoAporte(m, sinal) {
     const valor = el("input", { type: "number", required: true, min: "0.01", step: "0.01" });
-    const data = el("input", { type: "date", value: new Date().toISOString().slice(0, 10) });
+    const data = el("input", { type: "date", value: iso(new Date()) });
     const obs = el("input", { maxLength: 200, placeholder: "opcional" });
     const d = el("dialog", {}, el("form", {},
       el("h3", { textContent: `${sinal > 0 ? "Aporte em" : "Retirada de"} ${m.nome}` }),
@@ -231,7 +231,7 @@ export async function telaPlano(raiz) {
     const lista = await api("/api/fechamentos");
     const anterior = new Date();
     anterior.setMonth(anterior.getMonth() - 1, 1);
-    const compAnterior = anterior.toISOString().slice(0, 7);
+    const compAnterior = iso(anterior).slice(0, 7);
     const temAnterior = lista.some((f) => f.competencia.slice(0, 7) === compAnterior);
     pFech.replaceChildren(
       el("h2", {}, "Fechamentos mensais",

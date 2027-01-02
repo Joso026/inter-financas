@@ -1,5 +1,5 @@
 // Diálogo de criar/editar fixo (gasto ou ganho recorrente), com prévia dos lançamentos que o padrão encontra.
-import { api, brl, dataBR, el, opcoesCategorias, toast } from "./util.js";
+import { api, brl, dataBR, el, iso, opcoesCategorias, toast } from "./util.js";
 
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
@@ -22,7 +22,7 @@ export function abrirDialogoFixo({ fixo = {}, categorias, contas }) {
     const conta = el("select", {}, el("option", { value: "", textContent: "Qualquer conta" }),
       contas.map((c) => el("option", { value: c.id, textContent: c.nome, selected: c.id === fixo.conta_id })));
     const tolerancia = el("input", { type: "number", min: "0", max: "100", step: "1", value: fixo.tolerancia_pct ?? 15 });
-    const inicio = el("input", { type: "month", value: (fixo.inicio ?? new Date().toISOString()).slice(0, 7) });
+    const inicio = el("input", { type: "month", value: (fixo.inicio ?? iso(new Date())).slice(0, 7) });
     const fim = el("input", { type: "month", value: fixo.fim ? fixo.fim.slice(0, 7) : "" });
     const ativo = el("input", { type: "checkbox", checked: fixo.ativo ?? true });
     const previa = el("div", { class: "previa" });

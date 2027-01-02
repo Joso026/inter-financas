@@ -2,6 +2,7 @@
 import { sql } from "./db.js";
 import { api } from "./api.js";
 import { projetar } from "./projecao.js";
+import { contaNosTotais } from "./filtros.js";
 import { hojeISO, inicioMes } from "./datas.js";
 import { ErroHttp } from "./http.js";
 
@@ -21,8 +22,10 @@ api.get("/api/analises/evolucao", async ({ url }) => {
            coalesce(sum(t.valor) filter (where t.valor > 0), 0) as entradas,
            coalesce(-sum(t.valor) filter (where t.valor < 0), 0) as saidas
     from generate_series(${de}::date, ${mesAtual}::date, interval '1 month') as m(mes)
-    left join transacoes t on date_trunc('month', t.data) = m.mes
-      and not exists (select 1 from categorias c where c.id = t.categoria_id and c.ignorar_em_totais)
+    left join (
+      select t.data, t.valor from transacoes t left join categorias c on c.id = t.categoria_id
+      where t.data >= ${de} and ${contaNosTotais()}
+    ) t on date_trunc('month', t.data) = m.mes
     group by m.mes order by m.mes`;
   return linhas.map((l) => {
     const resultado = Math.round((l.entradas - l.saidas) * 100) / 100;
@@ -50,7 +53,7 @@ api.get("/api/analises/categorias", async ({ url }) => {
            coalesce(-sum(t.valor) filter (where t.data >= ${de3} and t.data < ${comp}), 0) / 3 as media3,
            (count(*) filter (where t.data >= ${comp} and t.data < ${proximo}))::int as qtd
     from transacoes t left join categorias c on c.id = t.categoria_id
-    where t.valor < 0 and t.data >= ${de3} and t.data < ${proximo} and not coalesce(c.ignorar_em_totais, false)
+    where t.valor < 0 and t.data >= ${de3} and t.data < ${proximo} and ${contaNosTotais()}
     group by c.id, c.nome, c.cor, c.icone
     having coalesce(-sum(t.valor) filter (where t.data >= ${de3}), 0) > 0
     order by atual desc, media3 desc`;

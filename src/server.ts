@@ -1,5 +1,6 @@
 // Painel local: http://127.0.0.1:PORTA (só acessível neste computador).
 import { createServer } from "node:http";
+import { readdirSync } from "node:fs";
 import { config } from "./config.js";
 import { sql } from "./db.js";
 import { sincronizarAgora, tratar } from "./app.js";
@@ -18,10 +19,13 @@ async function ciclo(): Promise<void> {
   }
 }
 
-await sql`select 1 from financas.migracoes limit 1`.catch(() => {
-  console.error("O banco ainda não foi preparado. Rode: npm run migrar");
+const aplicadas = await sql<{ nome: string }[]>`select nome from financas.migracoes`.catch(() => []);
+const pendentes = readdirSync(new URL("../db/migrations/", import.meta.url))
+  .filter((f) => f.endsWith(".sql") && !aplicadas.some((a) => a.nome === f));
+if (pendentes.length) {
+  console.error(`O banco está desatualizado (${pendentes.length} migração(ões) pendente(s)). Rode: npm run migrar`);
   process.exit(1);
-});
+}
 
 servidor.listen(config.porta, "127.0.0.1", () => {
   console.log(`Painel em http://127.0.0.1:${config.porta}  (sincronizando a cada ${config.intervaloMinutos} min${loginAtivo ? ", com login" : ""})`);

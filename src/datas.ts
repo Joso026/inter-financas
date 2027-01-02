@@ -1,8 +1,11 @@
 // Datas sem fuso: tudo em 'AAAA-MM-DD', calculado em UTC para não sofrer com horário de verão.
 
-export function hojeISO(): string {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const DIA_SP = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** Hoje em São Paulo, qualquer que seja o fuso do servidor (a Vercel roda em UTC e viraria o dia às 21h). */
+export function hojeISO(agora = new Date()): string {
+  const p = Object.fromEntries(DIA_SP.formatToParts(agora).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}`;
 }
 
 export function paraData(iso: string): Date {

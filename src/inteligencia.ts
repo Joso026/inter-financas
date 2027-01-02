@@ -3,6 +3,7 @@ import { sql } from "./db.js";
 import { normalizar } from "./categorizacao.js";
 import { chaveDescricao } from "./analise.js";
 import { alertarVarios, type NovoAlerta } from "./fixos.js";
+import { contaNosTotais, noDiaADia } from "./filtros.js";
 
 /** Junta os alertas de uma verificação para gravar todos numa instrução só. */
 function coletor() {
@@ -49,7 +50,7 @@ export async function verificarAlertasInteligentes(): Promise<number> {
     select t.id, t.conta_id, t.data, t.descricao, t.valor, t.categoria_id, c.nome as categoria_nome,
            t.categoria_pluggy, t.recorrente_id, t.parcelas_total
     from transacoes t left join categorias c on c.id = t.categoria_id
-    where t.valor < 0 and t.data >= ${somarDias(hoje, -400)} and not coalesce(c.ignorar_em_totais, false)
+    where t.valor < 0 and t.data >= ${somarDias(hoje, -400)} and ${contaNosTotais()}
     order by t.data`;
   const recentes = historico.filter((t) => t.data >= recente);
   const { alertar, gravar } = coletor();
@@ -117,9 +118,9 @@ export async function situacaoOrcamentos(competencia = inicioMes(hojeISO())) {
   const linhas = await sql<{ categoria_id: number; nome: string; cor: string; icone: string | null; valor: number; ativo: boolean; gasto: number; media3: number }[]>`
     select o.categoria_id, c.nome, c.cor, c.icone, o.valor, o.ativo,
            coalesce((select -sum(t.valor) from transacoes t
-                     where t.categoria_id = o.categoria_id and t.valor < 0 and t.data >= ${competencia} and t.data < ${proximo}), 0) as gasto,
+                     where t.categoria_id = o.categoria_id and t.valor < 0 and ${noDiaADia()} and t.data >= ${competencia} and t.data < ${proximo}), 0) as gasto,
            coalesce((select -sum(t.valor) from transacoes t
-                     where t.categoria_id = o.categoria_id and t.valor < 0
+                     where t.categoria_id = o.categoria_id and t.valor < 0 and ${noDiaADia()}
                        and t.data >= ${inicioMes(competencia, -3)} and t.data < ${competencia}), 0) / 3 as media3
     from orcamentos o join categorias c on c.id = o.categoria_id
     order by c.nome`;

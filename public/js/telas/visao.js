@@ -1,6 +1,7 @@
 // Visão geral: saldos, resumo do mês, gastos por categoria e alertas.
 import { api, brl, dataBR, el } from "../util.js";
 import { atualizarAlertas } from "../app.js";
+import { painelLimite, painelVencer } from "../painel-limite.js";
 
 const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const nomeMes = (comp) => new Date(`${comp.slice(0, 7)}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
@@ -24,10 +25,11 @@ export async function telaVisao(raiz, params = new URLSearchParams()) {
   const passado = mes < hoje;
   const mesesAFrente = passado ? 0 : (Number(mes.slice(0, 4)) - Number(hoje.slice(0, 4))) * 12 + Number(mes.slice(5)) - Number(hoje.slice(5));
 
-  const [r, alertas, fixos, proj, fechamentos] = await Promise.all([
+  const [r, alertas, fixos, proj, fechamentos, lim] = await Promise.all([
     api(`/api/resumo?competencia=${mes}`), api("/api/alertas"), api(`/api/fixos?competencia=${mes}`),
     passado ? null : api(`/api/projecao?meses=${Math.min(24, Math.max(1, mesesAFrente))}`).catch(() => null),
     passado ? api("/api/fechamentos").catch(() => []) : [],
+    atual ? api("/api/limite").catch(() => null) : null,
   ]);
 
   if (!r.contas.length) {
@@ -47,6 +49,9 @@ export async function telaVisao(raiz, params = new URLSearchParams()) {
       el("span", { style: { flex: "1" } }),
       temFechamento ? el("a", { class: "botao", href: "#/plano", textContent: "Ver fechamento do mês" }) : null,
       !atual ? el("span", { class: "sub", textContent: passado ? "Saldos da conta e alertas são de hoje." : "Mês futuro: valores previstos pela projeção." }) : null)));
+
+  // ── Quanto posso gastar e o que vence (só faz sentido no mês atual) ──
+  if (lim) raiz.append(el("div", { class: "duas-colunas" }, painelLimite(lim), painelVencer(lim)));
 
   // ── Saldos (sempre de hoje) + saldo do mês escolhido ──
   let cartaoSaldoMes = null;
@@ -90,7 +95,7 @@ export async function telaVisao(raiz, params = new URLSearchParams()) {
     cartaoNumero(`Saídas${prev} em ${nomeMin}`, brl(saidas), "neg", null,
       previsto ? `fixas ${brl(previsto.gastosFixos)} · parcelas ${brl(previsto.parcelas)} · variáveis ${brl(previsto.variaveis)}` : null),
     cartaoNumero(previsto ? "Resultado previsto" : "Resultado do mês", brl(resultado), resultado >= 0 ? "pos" : "neg",
-      "Não conta pagamento de fatura, investimentos e transferências entre contas próprias",
+      `Não conta investimentos e transferências entre contas próprias${r.contas.some((c) => c.tipo === "CREDIT") ? " nem pagamento de fatura" : ""}`,
       taxa == null ? null : atual ? `taxa de poupança até agora ${taxa}%` : `taxa de poupança${previsto ? " prevista" : ""} ${taxa}%`),
     cartaoFixos(fixos.resumo, { atual, passado, mes })));
 
@@ -125,7 +130,7 @@ export async function telaVisao(raiz, params = new URLSearchParams()) {
     ["todos", "Todos", () => true],
     ["nao_vistos", "Não vistos", (a) => !a.lido],
     ["gastos", "Gastos novos", (a) => a.tipo === "gasto_novo"],
-    ["fixos", "Fixos", (a) => a.tipo === "fixo_atrasado" || a.tipo === "valor_diferente"],
+    ["fixos", "Fixos", (a) => a.tipo === "fixo_atrasado" || a.tipo === "fixo_a_vencer" || a.tipo === "valor_diferente"],
     ["avisos", "Avisos", (a) => ["duplicado", "assinatura_nova", "aumento_preco", "gasto_atipico", "orcamento"].includes(a.tipo)],
   ];
   let filtroAlerta = localStorage.getItem("filtroAlertas") ?? "todos";
@@ -174,6 +179,7 @@ function cartaoNumero(rotulo, valor, classe, dica, extra = null) {
 function detalheAlerta(a) {
   const d = a.detalhes ?? {};
   if (a.tipo === "fixo_atrasado") return `Fixo · vencimento ${dataBR(d.vencimento)}`;
+  if (a.tipo === "fixo_a_vencer") return `Fixo · vence em ${dataBR(d.vencimento)}`;
   if (a.tipo === "duplicado") return `Possível duplicidade · ${dataBR(d.outra_data)} e ${dataBR(d.data)}`;
   if (a.tipo === "assinatura_nova") return `Primeira cobrança · ${dataBR(d.data)}`;
   if (a.tipo === "aumento_preco") return `Antes ${brl(d.anterior)} (+${d.variacao_pct}%) · ${dataBR(d.data)}`;

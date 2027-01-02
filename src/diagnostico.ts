@@ -4,6 +4,7 @@ import { sql } from "./db.js";
 import { projetar } from "./projecao.js";
 import { situacaoOrcamentos } from "./inteligencia.js";
 import { sugerirFixos } from "./analise.js";
+import { contaNosTotais, noDiaADia } from "./filtros.js";
 import { diferencaDias, hojeISO, inicioMes, somarDias } from "./datas.js";
 
 export type Nivel = "critico" | "atencao" | "ok" | "dica";
@@ -26,7 +27,7 @@ async function categoriasDoMes(comp: string) {
            coalesce(-sum(t.valor) filter (where t.data >= ${inicioMes(comp, -3)} and t.data < ${comp}), 0) / 3 as media3
     from transacoes t left join categorias c on c.id = t.categoria_id
     where t.valor < 0 and t.data >= ${inicioMes(comp, -3)} and t.data < ${inicioMes(comp, 1)}
-      and not coalesce(c.ignorar_em_totais, false)
+      and ${contaNosTotais()}
     group by c.id, c.nome, c.cor`;
 }
 
@@ -35,7 +36,7 @@ async function totaisMes(comp: string) {
     select coalesce(sum(t.valor) filter (where t.valor > 0), 0) as entradas,
            coalesce(-sum(t.valor) filter (where t.valor < 0), 0) as saidas
     from transacoes t left join categorias c on c.id = t.categoria_id
-    where t.data >= ${comp} and t.data < ${inicioMes(comp, 1)} and not coalesce(c.ignorar_em_totais, false)`;
+    where t.data >= ${comp} and t.data < ${inicioMes(comp, 1)} and ${contaNosTotais()}`;
   return r;
 }
 
@@ -67,7 +68,7 @@ export async function gastoMensalMedio(): Promise<number> {
     select coalesce(-sum(t.valor), 0) as total, count(distinct date_trunc('month', t.data))::int as meses
     from transacoes t left join categorias c on c.id = t.categoria_id
     where t.valor < 0 and t.data >= ${inicioMes(mesAtual, -3)} and t.data < ${mesAtual}
-      and not coalesce(c.ignorar_em_totais, false)`;
+      and ${contaNosTotais()}`;
   return arred(r.total / Math.max(1, r.meses));
 }
 
@@ -92,7 +93,7 @@ export async function diagnostico(): Promise<Item[]> {
              coalesce(-sum(t.valor) filter (where t.valor < 0), 0) as saidas,
              count(distinct date_trunc('month', t.data))::int as meses
       from transacoes t left join categorias c on c.id = t.categoria_id
-      where t.data >= ${inicioMes(comp, -3)} and t.data < ${comp} and not coalesce(c.ignorar_em_totais, false)`,
+      where t.data >= ${inicioMes(comp, -3)} and t.data < ${comp} and ${contaNosTotais()}`,
     // Assinaturas (30 dias), tarifas e juros (90 dias) e lançamentos sem categoria (90 dias), numa consulta só.
     sql<{ ass_total: number; ass_qtd: number; tar_total: number; sem: number }[]>`
       select coalesce(-sum(t.valor) filter (where c.nome = 'Assinaturas' and t.valor < 0 and t.data >= ${somarDias(hoje, -31)}), 0) as ass_total,
@@ -100,7 +101,7 @@ export async function diagnostico(): Promise<Item[]> {
              coalesce(-sum(t.valor) filter (where c.nome = 'Tarifas e juros' and t.valor < 0), 0) as tar_total,
              (count(*) filter (where t.categoria_id is null))::int as sem
       from transacoes t left join categorias c on c.id = t.categoria_id
-      where t.data >= ${somarDias(hoje, -90)}`,
+      where t.data >= ${somarDias(hoje, -90)} and ${noDiaADia()}`,
     situacaoMetas(),
   ]);
 
@@ -244,9 +245,9 @@ export async function fecharMes(comp: string) {
 
   // Saldo das contas correntes no fim do mês = saldo atual − movimentos depois dele.
   const [s] = await sql<{ saldo: number; depois: number }[]>`
-    select (select coalesce(sum(saldo), 0) from contas where tipo = 'BANK') as saldo,
+    select (select coalesce(sum(saldo), 0) from contas where tipo = 'BANK' and papel = 'dia_a_dia') as saldo,
            (select coalesce(sum(t.valor), 0) from transacoes t join contas c on c.id = t.conta_id
-             where c.tipo = 'BANK' and t.data >= ${prox}) as depois`;
+             where c.tipo = 'BANK' and c.papel = 'dia_a_dia' and t.data >= ${prox}) as depois`;
 
   const cats = (await categoriasDoMes(comp)).filter((c) => c.atual > 0).sort((a, b) => b.atual - a.atual);
   const [fx] = await sql<{ pagos: number; ignorados: number; pendentes: number; total_pago: number }[]>`

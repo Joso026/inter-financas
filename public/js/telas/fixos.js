@@ -1,5 +1,5 @@
 // Fixos: mês com status de cada gasto/ganho fixo, sugestões, cadastro e parcelas futuras.
-import { api, brl, dataBR, el, toast } from "../util.js";
+import { api, brl, dataBR, el, iso, toast } from "../util.js";
 import { abrirDialogoFixo, abrirDialogoPagamento } from "../dialogo-fixo.js";
 
 const SITUACAO = {
@@ -17,7 +17,7 @@ const deslocar = (comp, n) => {
 
 export async function telaFixos(raiz, params) {
   const [categorias, contas] = await Promise.all([api("/api/categorias"), api("/api/contas")]);
-  let competencia = params.get("mes") ?? new Date().toISOString().slice(0, 7);
+  let competencia = params.get("mes") ?? iso(new Date()).slice(0, 7);
 
   const topo = el("section", { class: "painel" });
   const cartoes = el("div", { class: "grade" });

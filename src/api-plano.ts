@@ -2,6 +2,7 @@
 import { sql } from "./db.js";
 import { api } from "./api.js";
 import { situacaoOrcamentos } from "./inteligencia.js";
+import { contaNosTotais } from "./filtros.js";
 import { diagnostico, fecharMes, gastoMensalMedio, situacaoMetas } from "./diagnostico.js";
 import { hojeISO, inicioMes } from "./datas.js";
 import { ErroHttp, dataISO, numero, texto } from "./http.js";
@@ -25,7 +26,7 @@ api.get("/api/orcamentos", async ({ url }) => {
            coalesce(-sum(t.valor), 0) / 3 as media3
     from categorias c join transacoes t on t.categoria_id = c.id
     where t.valor < 0 and t.data >= ${inicioMes(comp, -3)} and t.data < ${comp}
-      and not c.ignorar_em_totais and c.tipo <> 'ganho'
+      and ${contaNosTotais()} and c.tipo <> 'ganho'
       and not exists (select 1 from orcamentos o where o.categoria_id = c.id)
     group by c.id having coalesce(-sum(t.valor), 0) / 3 >= 30
     order by media3 desc limit 8`;

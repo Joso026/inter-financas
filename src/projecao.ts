@@ -2,6 +2,7 @@
 import { sql } from "./db.js";
 import { parcelasFuturas } from "./analise.js";
 import { casaPadrao, garantirOcorrencias, type Recorrente } from "./fixos.js";
+import { contaNosTotais } from "./filtros.js";
 import { hojeISO, inicioMes, paraData, ultimoDiaMes } from "./datas.js";
 
 const MESES_MEDIA = 3; // meses completos usados na média de gastos variáveis
@@ -17,7 +18,7 @@ export function ocorreNoMes(r: Recorrente, competencia: string): boolean {
 
 // "Variável" = não vinculado a um fixo, não parcelado e fora das categorias ignoradas nos totais.
 const filtroVariavel = () => sql`
-  t.recorrente_id is null and coalesce(t.parcelas_total, 0) <= 1 and not coalesce(c.ignorar_em_totais, false)`;
+  t.recorrente_id is null and coalesce(t.parcelas_total, 0) <= 1 and ${contaNosTotais()}`;
 
 /** O lançamento tem o texto de um fixo ativo do mesmo tipo? (mesmo sem vínculo, ex.: antes do início do fixo) */
 function ehDeFixo(t: { valor: number; descricao: string }, fixos: Pick<Recorrente, "tipo" | "padrao_descricao">[]) {
@@ -55,7 +56,7 @@ function movimentosConta(mesAtual: string, meses: number) {
   return sql<{ mes: string; movimento: number }[]>`
     select to_char(date_trunc('month', t.data), 'YYYY-MM-DD') as mes, sum(t.valor) as movimento
     from transacoes t join contas ct on ct.id = t.conta_id
-    where ct.tipo = 'BANK' and t.data >= ${inicioMes(mesAtual, -meses + 1)}
+    where ct.tipo = 'BANK' and ct.papel = 'dia_a_dia' and t.data >= ${inicioMes(mesAtual, -meses + 1)}
     group by 1`;
 }
 
@@ -88,7 +89,7 @@ export async function projetar(opcoes: { meses?: number; ganhosVariaveis?: boole
   // Tudo independente: uma rodada de consultas em paralelo em vez de 7 em sequência.
   const HIST_MESES = 7;
   const [contas, medias, { porMes }, pendentes, recorrentes, movimentos] = await Promise.all([
-    sql<{ tipo: string; saldo: number }[]>`select tipo, saldo from contas`,
+    sql<{ tipo: string; saldo: number }[]>`select tipo, saldo from contas where papel = 'dia_a_dia'`,
     mediasVariaveis(mesAtual),
     parcelasFuturas(),
     sql<{ nome: string; tipo: string; vencimento: string; valor_previsto: number }[]>`

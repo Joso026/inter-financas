@@ -1,5 +1,5 @@
 // Análises: evolução mensal (entradas × saídas, resultado) e gastos por categoria comparados com a média.
-import { api, brl, el } from "../util.js";
+import { api, brl, el, iso } from "../util.js";
 import { COR, barra, criarGrafico, mesCurto, opcoesBase, tabelaDados } from "../graficos.js";
 
 const nomeMes = (comp) => new Date(`${comp.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
@@ -83,7 +83,7 @@ export async function telaAnalises(raiz) {
   }
 
   // ── Categorias ──
-  let competencia = new Date().toISOString().slice(0, 7);
+  let competencia = iso(new Date()).slice(0, 7);
   let mostrar = "todas"; // todas | acima | abaixo
   async function carregarCategorias() {
     const r = await api(`/api/analises/categorias?competencia=${competencia}`);

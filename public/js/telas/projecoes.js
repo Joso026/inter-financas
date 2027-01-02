@@ -1,12 +1,13 @@
 // Projeções: saldo previsto no fim do mês e nos próximos meses.
 import { api, brl, dataBR, el } from "../util.js";
 import { COR, barra, criarGrafico, mesCurto, opcoesBase, tabelaDados } from "../graficos.js";
+import { painelSimulador } from "../simulador.js";
 
 export async function telaProjecoes(raiz) {
   const estado = { meses: 12, ganhosVariaveis: true };
   const controles = el("section", { class: "painel" });
   const corpo = el("div", { style: { display: "grid", gap: "20px" } });
-  raiz.append(controles, corpo);
+  raiz.append(painelSimulador({ ganhosVariaveis: () => estado.ganhosVariaveis }), controles, corpo);
   let graficos = [];
 
   async function carregar() {

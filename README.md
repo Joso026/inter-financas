@@ -84,6 +84,7 @@ Preencha `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_ITEM_IDS` e `SUPABA
 ```powershell
 npm install
 npm run migrar      # cria/atualiza as tabelas no Supabase (seguro rodar várias vezes)
+npm test            # testes automáticos dos cálculos
 npm run verificar   # testa a conexão com a Pluggy pelo terminal
 npm run dev         # abre o painel em http://127.0.0.1:3737
 npm run backup      # exporta todas as tabelas para backups/AAAA-MM-DD_HHMM.json
@@ -93,10 +94,10 @@ npm run copiar-banco # copia tudo de SUPABASE_DB_URL_ANTIGO para SUPABASE_DB_URL
 Para abrir uma segunda cópia do painel sem sincronizar (útil para testes), defina `SEM_SINCRONIZAR=1` e outra `PORTA`.
 
 ### Telas
-- **Visão geral:** saldos, entradas e saídas do mês, gastos por categoria e alertas de gastos novos.
+- **Visão geral:** quanto dá para gastar por dia, contas dos próximos 7 dias, saldos, entradas e saídas do mês, gastos por categoria e alertas de gastos novos.
 - **Extrato:** busca, filtros (conta, categoria, tipo, período, valor), troca de categoria com um clique (com atalho para criar uma regra) e exportação CSV para o Excel.
 - **Fixos:** mês a mês (◀ ▶), status de cada fixo, quanto falta pagar, sobra prevista, sugestões, cadastro e parcelas futuras.
-- **Projeções:** saldo previsto no fim do mês e nos próximos meses, com gráfico do saldo real e projetado e das entradas e saídas previstas.
+- **Projeções:** simulador "posso comprar?", saldo previsto no fim do mês e nos próximos meses, com gráfico do saldo real e projetado e das entradas e saídas previstas.
 - **Análises:** gastos por categoria (com a média de referência) e evolução mensal.
 - **Plano:** diagnóstico com plano de ação, orçamentos, metas e fechamentos mensais.
 - **Categorias e regras:** cadastro de categorias, regras com prévia do que capturam e mapeamento das categorias da Pluggy.
@@ -114,6 +115,10 @@ Para abrir uma segunda cópia do painel sem sincronizar (útil para testes), def
 | `src/analise.ts` | Sugestões de fixos e parcelas futuras |
 | `src/api-fixos.ts` | Endpoints dos fixos |
 | `src/projecao.ts` | Cálculo das projeções |
+| `src/filtros.ts` | O que conta nos totais (papel da conta e categoria), usado por todas as consultas |
+| `src/calculo-limite.ts` | Contas do limite por dia, dos vencimentos e do simulador (sem banco, coberto por testes) |
+| `src/limite.ts`, `src/api-limite.ts` | Dados e endpoints do limite e do simulador |
+| `testes/*.test.mjs` | Testes automáticos (`npm test`) |
 | `src/api-analises.ts` | Endpoints de projeção e análises |
 | `src/inteligencia.ts` | Alertas inteligentes e situação dos orçamentos |
 | `src/diagnostico.ts` | Diagnóstico, metas e fechamento mensal |

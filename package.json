@@ -8,6 +8,7 @@
     "build": "tsc && node scripts/copiar-vendor.mjs",
     "start": "node dist/server.js",
     "dev": "tsc && node dist/server.js",
+    "test": "tsc && node --test testes/*.test.mjs",
     "verificar": "tsc && node dist/verificar.js",
     "migrar": "tsc && node dist/migrar.js",
     "backup": "tsc && node dist/backup.js",

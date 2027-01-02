@@ -22,6 +22,8 @@ Exemplo de resposta (dados fictícios):
 {
   "saldo": 916.18, "saldoTxt": "R$ 916,18",
   "previstoFimMes": 3083.79, "previstoFimMesTxt": "R$ 3.083,79",
+  "limiteDia": 42.5, "limiteDiaTxt": "R$ 42,50", "limiteAteTxt": "31/12",
+  "proximaContaTxt": "Internet · R$ 99,90 · vence 23/12",
   "gastoMes": 5159.14, "gastoMesTxt": "R$ 5.159,14",
   "entradasMesTxt": "R$ 4.100,73",
   "resultadoMes": -1058.41, "resultadoMesTxt": "-R$ 1.058,41",
@@ -50,8 +52,8 @@ Fórmula do KWGT para ler um campo: `$wg(gv(url), json, .saldoTxt)$`
 | No alto, à direita | `banco $wg(gv(url), json, .sincronizadoTxt)$` | 18 | cinza claro `#FFB0B0B5` |
 | Abaixo, grande | `$wg(gv(url), json, .saldoTxt)$` | 60 | branco `#FFFFFFFF` |
 | Meio, à esquerda | `Fim do mês: $wg(gv(url), json, .previstoFimMesTxt)$` | 22 | branco |
-| Meio, à direita | `Gasto no mês: $wg(gv(url), json, .gastoMesTxt)$` | 22 | branco |
-| Embaixo, linha 1 | `Último: $wg(gv(url), json, .ultimoGastoTxt)$` | 19 | cinza claro |
+| Meio, à direita | `Por dia: $wg(gv(url), json, .limiteDiaTxt)$` | 22 | branco |
+| Embaixo, linha 1 | `Conta: $wg(gv(url), json, .proximaContaTxt)$` | 19 | cinza claro |
 | Embaixo, linha 2 | `$if(wg(gv(url), json, .fixosAtrasados) > 0, "⚠ " + wg(gv(url), json, .fixosAtrasados) + " fixo(s) atrasado(s)", "✓ Fixos em dia")$` | 19 | amarelo `#FFFBB315` |
 | Toque no widget | Abrir link: o endereço do painel (sem `/api/...`) | — | — |
 
@@ -81,8 +83,8 @@ Fórmula do KWGT para ler um campo: `$wg(gv(url), json, .saldoTxt)$`
         { "internal_type": "TextModule", "internal_title": "Atualizado", "text_expression": "banco $wg(gv(url), json, .sincronizadoTxt)$", "text_size": 18, "paint_color": "#FFB0B0B5", "position_anchor": "TOPRIGHT", "position_padding_right": 36, "position_padding_top": 30 },
         { "internal_type": "TextModule", "internal_title": "Saldo", "text_expression": "$wg(gv(url), json, .saldoTxt)$", "text_size": 60, "paint_color": "#FFFFFFFF", "position_anchor": "TOPLEFT", "position_padding_left": 36, "position_padding_top": 62 },
         { "internal_type": "TextModule", "internal_title": "Previsto", "text_expression": "Fim do mês: $wg(gv(url), json, .previstoFimMesTxt)$", "text_size": 22, "paint_color": "#FFFFFFFF", "position_anchor": "CENTERLEFT", "position_padding_left": 36, "position_padding_top": 70 },
-        { "internal_type": "TextModule", "internal_title": "Gasto mês", "text_expression": "Gasto no mês: $wg(gv(url), json, .gastoMesTxt)$", "text_size": 22, "paint_color": "#FFFFFFFF", "position_anchor": "CENTERRIGHT", "position_padding_right": 36, "position_padding_top": 70 },
-        { "internal_type": "TextModule", "internal_title": "Último gasto", "text_expression": "Último: $wg(gv(url), json, .ultimoGastoTxt)$", "text_size": 19, "paint_color": "#FFB0B0B5", "position_anchor": "BOTTOMLEFT", "position_padding_left": 36, "position_padding_bottom": 52 },
+        { "internal_type": "TextModule", "internal_title": "Limite por dia", "text_expression": "Por dia: $wg(gv(url), json, .limiteDiaTxt)$", "text_size": 22, "paint_color": "#FFFFFFFF", "position_anchor": "CENTERRIGHT", "position_padding_right": 36, "position_padding_top": 70 },
+        { "internal_type": "TextModule", "internal_title": "Próxima conta", "text_expression": "Conta: $wg(gv(url), json, .proximaContaTxt)$", "text_size": 19, "paint_color": "#FFB0B0B5", "position_anchor": "BOTTOMLEFT", "position_padding_left": 36, "position_padding_bottom": 52 },
         { "internal_type": "TextModule", "internal_title": "Avisos", "text_expression": "$if(wg(gv(url), json, .fixosAtrasados) > 0, \"⚠ \" + wg(gv(url), json, .fixosAtrasados) + \" fixo(s) atrasado(s)\", \"✓ Fixos em dia\")$", "text_size": 19, "paint_color": "#FFFBB315", "position_anchor": "BOTTOMLEFT", "position_padding_left": 36, "position_padding_bottom": 22 }
       ]
     } ]
