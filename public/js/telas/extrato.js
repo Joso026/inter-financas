@@ -40,6 +40,8 @@ export async function telaExtrato(raiz, params) {
   // ── Controles ──
   const busca = el("input", { type: "search", placeholder: "Buscar na descrição…", value: f.q });
   const selConta = el("select", {}, el("option", { value: "", textContent: "Todas as contas" }),
+    contas.some((c) => c.papel !== "dia_a_dia") || f.conta === "dia_a_dia"
+      ? el("option", { value: "dia_a_dia", textContent: "Contas do dia a dia", selected: f.conta === "dia_a_dia" }) : null,
     contas.map((c) => el("option", { value: c.id, textContent: c.nome, selected: c.id === f.conta })));
   const selCat = el("select", {}, el("option", { value: "", textContent: "Todas as categorias" }),
     el("option", { value: "sem", textContent: "— Sem categoria —", selected: f.categoria === "sem" }),

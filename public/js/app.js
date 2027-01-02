@@ -8,8 +8,9 @@ import { telaProjecoes } from "./telas/projecoes.js";
 import { telaAnalises } from "./telas/analises.js";
 import { telaPlano } from "./telas/plano.js";
 import { telaDesafio } from "./telas/desafio.js";
+import { telaContas } from "./telas/contas.js";
 
-const TELAS = { visao: telaVisao, extrato: telaExtrato, categorias: telaCategorias, fixos: telaFixos, projecoes: telaProjecoes, analises: telaAnalises, plano: telaPlano, desafio: telaDesafio };
+const TELAS = { visao: telaVisao, extrato: telaExtrato, categorias: telaCategorias, fixos: telaFixos, projecoes: telaProjecoes, analises: telaAnalises, plano: telaPlano, desafio: telaDesafio, contas: telaContas };
 const conteudo = document.getElementById("conteudo");
 let naoLidosAnterior = null;
 
@@ -42,7 +43,7 @@ export async function atualizarAlertas() {
     document.title = m.naoLidos ? `(${m.naoLidos}) Minhas finanças` : "Minhas finanças";
     const s = m.ultimaSincronizacao;
     document.getElementById("meta").textContent = s
-      ? s.erro ? "⚠️ Última sincronização falhou" : `Sincronizado ${dataHoraBR(s.fim ?? s.inicio)}`
+      ? s.erro ? "⚠️ Última sincronização falhou" : `${s.avisos ? "⚠️ Um banco não atualizou · " : ""}Sincronizado ${dataHoraBR(s.fim ?? s.inicio)}`
       : "";
     if (naoLidosAnterior !== null && m.naoLidos > naoLidosAnterior) {
       const novo = m.alertas.find((a) => !a.lido);
@@ -81,7 +82,8 @@ document.getElementById("btnSincronizar").addEventListener("click", async (ev) =
   b.textContent = "Sincronizando…";
   try {
     const r = await api("/api/sincronizar", { metodo: "POST" });
-    toast(r.historicoInicial ? `Histórico importado: ${r.novas} transações.` : `${r.novas} transação(ões) nova(s).`);
+    toast(r.avisos?.length ? "Sincronizado, mas um banco não atualizou. Veja os alertas na Visão geral."
+      : r.historicoInicial ? `Histórico importado: ${r.novas} transações.` : `${r.novas} transação(ões) nova(s).`);
     await atualizarAlertas();
     navegar();
   } catch (e) {

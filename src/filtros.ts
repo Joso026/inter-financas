@@ -13,7 +13,7 @@ export const noDiaADia = () => sql`t.conta_id in (select id from contas where pa
 export const categoriaConta = () => sql`(
   not coalesce(c.ignorar_em_totais, false)
   or (t.valor < 0 and 'credit card payment' = any(c.categorias_pluggy)
-      and not exists (select 1 from contas where tipo = 'CREDIT')))`;
+      and not exists (select 1 from contas where tipo = 'CREDIT' and papel = 'dia_a_dia')))`;
 
 /** Entra nos totais: conta do dia a dia e categoria que conta. Aliases `t` e `c`. */
 export const contaNosTotais = () => sql`(${noDiaADia()} and ${categoriaConta()})`;

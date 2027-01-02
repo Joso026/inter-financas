@@ -72,14 +72,22 @@ export async function telaVisao(raiz, params = new URLSearchParams()) {
       el("div", { class: `numero ${f.saldoFinal < 0 ? "neg" : "pos"}`, textContent: brl(f.saldoFinal) }),
       el("div", { class: "extra", textContent: `previsto: entradas ${brl(f.ganhosFixos + f.ganhosVariaveis)}, saídas ${brl(f.gastosFixos + f.parcelas + f.variaveis)}` }));
   }
-  raiz.append(el("div", { class: "grade" }, r.contas.map((c) =>
+  const cartaoConta = (c) =>
     el("a", { class: "cartao", href: `#/extrato/conta=${encodeURIComponent(c.id)}`, style: { textDecoration: "none", color: "inherit" } },
       el("div", { class: "rotulo", textContent: (c.tipo === "CREDIT" ? `${c.nome} · fatura atual` : c.nome) + (atual ? "" : " · hoje") }),
       el("div", { class: "numero", textContent: brl(c.saldo) }),
       el("div", { class: "extra", textContent: c.tipo === "CREDIT"
         ? (c.limite_disponivel != null ? `Limite disponível ${brl(c.limite_disponivel)}` : "")
-        : `Conta ${c.numero ?? ""}` }))),
-    cartaoSaldoMes));
+        : c.origem === "arquivo" ? `extrato importado até ${dataBR(c.extrato_ate)}` : `Conta ${c.numero ?? ""}` }));
+  const grupos = [["dia_a_dia", "Para gastar"], ["reserva", "Guardado"], ["acompanhar", "Acompanhadas"]]
+    .map(([papel, titulo]) => [titulo, r.contas.filter((c) => c.papel === papel)]).filter(([, l]) => l.length);
+  if (grupos.length === 1) raiz.append(el("div", { class: "grade" }, r.contas.map(cartaoConta), cartaoSaldoMes));
+  else grupos.forEach(([titulo, lista], i) => {
+    const total = lista.filter((c) => c.tipo === "BANK").reduce((s, c) => s + c.saldo, 0);
+    raiz.append(el("div", { class: "grupo-contas" },
+      el("h2", {}, `${titulo} · ${brl(total)}`, i === 0 ? el("a", { class: "sub", href: "#/contas", textContent: "Gerenciar contas →" }) : null),
+      el("div", { class: "grade" }, lista.map(cartaoConta), i === 0 ? cartaoSaldoMes : null)));
+  });
 
   // ── Números do mês escolhido (mês futuro: previstos pela projeção) ──
   const nomeMin = nomeMes(mes);
@@ -101,7 +109,8 @@ export async function telaVisao(raiz, params = new URLSearchParams()) {
 
   // ── Categorias do mês escolhido + alertas (de hoje) ──
   const fimDoMes = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0).getDate();
-  const periodoMes = `periodo=personalizado&de=${mes}-01&ate=${mes}-${String(fimDoMes).padStart(2, "0")}`;
+  const soDiaADia = r.contas.some((c) => c.papel !== "dia_a_dia") ? "&conta=dia_a_dia" : "";
+  const periodoMes = `periodo=personalizado&de=${mes}-01&ate=${mes}-${String(fimDoMes).padStart(2, "0")}${soDiaADia}`;
   const maior = Math.max(...r.categoriasMes.map((c) => c.total), 1);
   const painelCat = el("section", { class: "painel" },
     el("h2", {}, atual ? "Para onde foi o dinheiro este mês" : `Para onde foi o dinheiro em ${nomeMin}`,
@@ -131,7 +140,7 @@ export async function telaVisao(raiz, params = new URLSearchParams()) {
     ["nao_vistos", "Não vistos", (a) => !a.lido],
     ["gastos", "Gastos novos", (a) => a.tipo === "gasto_novo"],
     ["fixos", "Fixos", (a) => a.tipo === "fixo_atrasado" || a.tipo === "fixo_a_vencer" || a.tipo === "valor_diferente"],
-    ["avisos", "Avisos", (a) => ["duplicado", "assinatura_nova", "aumento_preco", "gasto_atipico", "orcamento"].includes(a.tipo)],
+    ["avisos", "Avisos", (a) => ["duplicado", "assinatura_nova", "aumento_preco", "gasto_atipico", "orcamento", "conta_nova"].includes(a.tipo)],
   ];
   let filtroAlerta = localStorage.getItem("filtroAlertas") ?? "todos";
   let ultimo = alertas;
@@ -149,6 +158,7 @@ export async function telaVisao(raiz, params = new URLSearchParams()) {
     }));
     listaAlertas.replaceChildren(chipsAlerta);
     if (m.ultimaSincronizacao?.erro) listaAlertas.append(el("div", { class: "erro", textContent: "Última sincronização falhou: " + m.ultimaSincronizacao.erro }));
+    if (m.ultimaSincronizacao?.avisos) listaAlertas.append(el("div", { class: "erro", textContent: "Um banco não atualizou: " + m.ultimaSincronizacao.avisos }));
     const filtro = (FILTROS_ALERTA.find(([k]) => k === filtroAlerta) ?? FILTROS_ALERTA[0])[2];
     const lista = m.alertas.filter(filtro);
     if (!lista.length) {
@@ -180,6 +190,7 @@ function detalheAlerta(a) {
   const d = a.detalhes ?? {};
   if (a.tipo === "fixo_atrasado") return `Fixo · vencimento ${dataBR(d.vencimento)}`;
   if (a.tipo === "fixo_a_vencer") return `Fixo · vence em ${dataBR(d.vencimento)}`;
+  if (a.tipo === "conta_nova") return d.papel === "reserva" ? "Entrou como dinheiro guardado · mude em Contas" : "Entrou só para acompanhar · mude em Contas";
   if (a.tipo === "duplicado") return `Possível duplicidade · ${dataBR(d.outra_data)} e ${dataBR(d.data)}`;
   if (a.tipo === "assinatura_nova") return `Primeira cobrança · ${dataBR(d.data)}`;
   if (a.tipo === "aumento_preco") return `Antes ${brl(d.anterior)} (+${d.variacao_pct}%) · ${dataBR(d.data)}`;

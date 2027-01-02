@@ -62,7 +62,7 @@ api.post("/api/fixos/conciliar", () => conciliar());
 // ───────────────────────── Cadastro ─────────────────────────
 
 api.get("/api/recorrentes", () => sql`
-  select r.*, c.nome as categoria_nome, c.cor as categoria_cor, c.icone as categoria_icone, ct.nome as conta_nome,
+  select r.*, c.nome as categoria_nome, c.cor as categoria_cor, c.icone as categoria_icone, coalesce(ct.apelido, ct.nome) as conta_nome,
          (select count(*)::int from ocorrencias o where o.recorrente_id = r.id and o.status = 'pago') as pagos
   from recorrentes r
   left join categorias c on c.id = r.categoria_id

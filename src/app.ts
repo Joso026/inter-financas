@@ -8,6 +8,7 @@ import "./api-plano.js";
 import "./api-desafio.js";
 import "./api-limite.js";
 import "./api-dividas.js";
+import "./api-contas.js";
 import { sincronizar } from "./sync.js";
 import { cronAutorizado, login, loginAtivo, logout, sessaoValida, verificarConfiguracao } from "./auth.js";
 import { ErroHttp, json, lerCorpo, servirArquivo } from "./http.js";
@@ -64,7 +65,7 @@ export async function tratar(req: IncomingMessage, res: ServerResponse, opcoes: 
 
       const rota = api.encontrar(req.method ?? "GET", caminho);
       if (!rota) throw new ErroHttp(404, "Rota não encontrada");
-      const resultado = await rota.handler({ req, res, url, params: rota.params, corpo: () => lerCorpo(req) });
+      const resultado = await rota.handler({ req, res, url, params: rota.params, corpo: () => lerCorpo(req, caminho.startsWith("/api/importar") ? 4_000_000 : undefined) });
       if (!res.headersSent) json(res, 200, resultado ?? { ok: true });
       return;
     }

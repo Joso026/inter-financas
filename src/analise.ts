@@ -126,7 +126,7 @@ export interface CompraParcelada {
 export async function parcelasFuturas(): Promise<{ compras: CompraParcelada[]; porMes: { competencia: string; total: number }[] }> {
   const desde = somarDias(hojeISO(), -400);
   const lista = await sql<{ conta_id: string; conta_nome: string; data: string; descricao: string; valor: number; parcela_atual: number; parcelas_total: number }[]>`
-    select t.conta_id, c.nome as conta_nome, t.data, t.descricao, t.valor, t.parcela_atual, t.parcelas_total
+    select t.conta_id, coalesce(c.apelido, c.nome) as conta_nome, t.data, t.descricao, t.valor, t.parcela_atual, t.parcelas_total
     from transacoes t join contas c on c.id = t.conta_id
     where t.parcelas_total > 1 and t.parcela_atual is not null and t.valor < 0 and t.data >= ${desde}
       and ${noDiaADia()}`;

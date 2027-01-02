@@ -77,6 +77,8 @@ notepad .env
 ```
 Preencha `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_ITEM_IDS` e `SUPABASE_DB_URL`.
 
+Para mais de um banco, separe os IDs por vírgula em `PLUGGY_ITEM_IDS` (e repita na Vercel). Um banco novo entra só para acompanhar, e poupança entra como dinheiro guardado: mude na tela Contas.
+
 > O Client Secret da Pluggy expira em 180 dias. Quando expirar, gere outro no Dashboard e atualize o `.env`.
 
 ## Uso
@@ -100,6 +102,7 @@ Para abrir uma segunda cópia do painel sem sincronizar (útil para testes), def
 - **Projeções:** simulador "posso comprar?", saldo previsto no fim do mês e nos próximos meses, com gráfico do saldo real e projetado e das entradas e saídas previstas.
 - **Análises:** gastos por categoria (com a média de referência) e evolução mensal.
 - **Plano:** diagnóstico com plano de ação, plano para quitar dívidas, orçamentos, metas e fechamentos mensais.
+- **Contas:** nome e papel de cada conta (dia a dia, dinheiro guardado ou só acompanhar), importação de extrato em OFX ou CSV e transferências entre contas para confirmar. Reimportar o mesmo extrato não duplica lançamentos.
 - **Categorias e regras:** cadastro de categorias, regras com prévia do que capturam e mapeamento das categorias da Pluggy.
 
 ## Estrutura
@@ -119,6 +122,8 @@ Para abrir uma segunda cópia do painel sem sincronizar (útil para testes), def
 | `src/calculo-limite.ts` | Contas do limite por dia, dos vencimentos e do simulador (sem banco, coberto por testes) |
 | `src/limite.ts`, `src/api-limite.ts` | Dados e endpoints do limite e do simulador |
 | `src/calculo-dividas.ts`, `src/api-dividas.ts` | Simulação de quitação (coberta por testes) e endpoints das dívidas |
+| `src/api-contas.ts` | Papel e apelido das contas, importação e transferências |
+| `src/extrato-arquivo.ts`, `src/transferencias.ts` | Leitura de OFX e CSV e busca de pares entre contas (cobertas por testes) |
 | `testes/*.test.mjs` | Testes automáticos (`npm test`) |
 | `src/api-analises.ts` | Endpoints de projeção e análises |
 | `src/inteligencia.ts` | Alertas inteligentes e situação dos orçamentos |

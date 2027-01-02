@@ -1,6 +1,6 @@
 # Plano 2: avisar antes do gasto
 
-Status: **aprovado em 02/01/2027** · Fase 1 implementada em 02/01/2027, aguardando conferência · plano para quitar dívidas (Fase 4) antecipado e implementado em 02/01/2027 · restante não iniciado
+Status: **aprovado em 02/01/2027** · Fase 1 implementada em 02/01/2027, aguardando conferência · plano para quitar dívidas (Fase 4) antecipado e implementado em 02/01/2027 · Fase 2 implementada em 02/01/2027, falta conectar ou importar os outros bancos · restante não iniciado
 
 Escopo: as 10 ideias aprovadas no brainstorm. O modo casal (segundo acesso, divisão de gastos) está fora.
 
@@ -47,7 +47,7 @@ Cada fase termina com testes, um commit e a sua conferência. As fases 1 e 3 a 5
 
 **Pronto quando:** o detalhamento do limite soma exatamente o valor mostrado; painel e widget mostram o mesmo número; às 22h a data continua sendo a de hoje.
 
-### Fase 2. Todos os bancos juntos (ideia 9)
+### Fase 2. Todos os bancos juntos (ideia 9) ✅
 
 - Migração `012_contas_origem.sql`: `contas.origem` (`pluggy` | `arquivo`), `contas.apelido` e data do último extrato importado.
 - Sincronização isolada por conexão: uma falha vira aviso, e as outras continuam.

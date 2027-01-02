@@ -2,7 +2,7 @@
 import { sql } from "./db.js";
 import { api } from "./api.js";
 import { projetar } from "./projecao.js";
-import { contaNosTotais } from "./filtros.js";
+import { categoriaConta, contaNosTotais } from "./filtros.js";
 import { hojeISO, inicioMes } from "./datas.js";
 import { ErroHttp } from "./http.js";
 
@@ -11,6 +11,12 @@ api.get("/api/projecao", ({ url }) =>
     meses: Number(url.searchParams.get("meses")) || 12,
     ganhosVariaveis: url.searchParams.get("ganhosVariaveis") !== "0", // padrão: conta as entradas variáveis médias
   }));
+
+/** Sem ?conta: totais do dia a dia. Com ?conta=<id>: só aquela conta, qualquer que seja o papel dela. */
+const filtroConta = (url: URL) => {
+  const conta = url.searchParams.get("conta");
+  return conta ? sql`(t.conta_id = ${conta} and ${categoriaConta()})` : contaNosTotais();
+};
 
 /** Entradas, saídas e resultado por mês (sem as categorias "fora dos totais"). */
 api.get("/api/analises/evolucao", async ({ url }) => {
@@ -24,7 +30,7 @@ api.get("/api/analises/evolucao", async ({ url }) => {
     from generate_series(${de}::date, ${mesAtual}::date, interval '1 month') as m(mes)
     left join (
       select t.data, t.valor from transacoes t left join categorias c on c.id = t.categoria_id
-      where t.data >= ${de} and ${contaNosTotais()}
+      where t.data >= ${de} and ${filtroConta(url)}
     ) t on date_trunc('month', t.data) = m.mes
     group by m.mes order by m.mes`;
   return linhas.map((l) => {
@@ -53,7 +59,7 @@ api.get("/api/analises/categorias", async ({ url }) => {
            coalesce(-sum(t.valor) filter (where t.data >= ${de3} and t.data < ${comp}), 0) / 3 as media3,
            (count(*) filter (where t.data >= ${comp} and t.data < ${proximo}))::int as qtd
     from transacoes t left join categorias c on c.id = t.categoria_id
-    where t.valor < 0 and t.data >= ${de3} and t.data < ${proximo} and ${contaNosTotais()}
+    where t.valor < 0 and t.data >= ${de3} and t.data < ${proximo} and ${filtroConta(url)}
     group by c.id, c.nome, c.cor, c.icone
     having coalesce(-sum(t.valor) filter (where t.data >= ${de3}), 0) > 0
     order by atual desc, media3 desc`;

@@ -61,6 +61,7 @@ label.check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
 @media (max-width: 900px) { .painel { overflow-x: auto; } } /* tabela larga rola no quadro, sem esticar a página */
 .painel > h2 { font-size: 15px; margin: 0 0 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .numero-grande { font-size: 40px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.grupo-contas h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; margin: 0 0 10px; }
 .form-linha { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
 .form-linha input { width: 170px; }
 .duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }

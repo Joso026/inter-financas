@@ -5,7 +5,7 @@ import { config } from "./config.js";
 import { PluggyClient } from "./pluggy.js";
 import { sincronizar } from "./sync.js";
 import { recategorizar, regraCasa, Categorizador } from "./categorizacao.js";
-import { categoriaConta, contaNosTotais } from "./filtros.js";
+import { categoriaConta, contaNosTotais, noDiaADia } from "./filtros.js";
 import { ErroHttp, Roteador, dataISO, inteiro, numero, texto, type Contexto } from "./http.js";
 
 export const pluggy = new PluggyClient(config.clientId, config.clientSecret);
@@ -29,7 +29,7 @@ function filtrosTransacoes(p: URLSearchParams) {
   const like = q ? `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%` : null;
 
   return sql`
-    ${conta ? sql`and t.conta_id = ${conta}` : sql``}
+    ${conta === "dia_a_dia" ? sql`and ${noDiaADia()}` : conta ? sql`and t.conta_id = ${conta}` : sql``}
     ${de ? sql`and t.data >= ${de}` : sql``}
     ${ate ? sql`and t.data <= ${ate}` : sql``}
     ${like ? sql`and t.descricao ilike ${like}` : sql``}
@@ -46,7 +46,7 @@ function filtrosTransacoes(p: URLSearchParams) {
 async function listarTransacoes(p: URLSearchParams, limite: number, offset: number) {
   const filtros = filtrosTransacoes(p);
   const itens = await sql`
-    select t.id, t.conta_id, c.nome as conta_nome, c.tipo as conta_tipo, t.data, t.descricao, t.valor, t.tipo,
+    select t.id, t.conta_id, coalesce(c.apelido, c.nome) as conta_nome, c.tipo as conta_tipo, t.data, t.descricao, t.valor, t.tipo,
            t.status, t.categoria_id, t.categoria_manual, t.categoria_pluggy, t.parcela_atual, t.parcelas_total,
            cat.nome as categoria_nome, cat.cor as categoria_cor, cat.icone as categoria_icone
     from transacoes t
@@ -70,7 +70,7 @@ api.get("/api/resumo", async ({ url }) => {
 
   const [contas, [mes], categoriasMes, [sync], [saldoFim]] = await Promise.all([
     sql`
-      select id, nome, numero, tipo, subtipo, papel, saldo, moeda, limite, limite_disponivel, atualizado_em
+      select id, coalesce(apelido, nome) as nome, numero, tipo, subtipo, papel, origem, extrato_ate, saldo, moeda, limite, limite_disponivel, atualizado_em
       from contas order by tipo, nome`,
     sql`
       select coalesce(sum(t.valor) filter (where t.valor > 0), 0) as entradas,
@@ -105,7 +105,7 @@ async function estadoAlertas() {
     select a.id, a.tipo, a.transacao_id, a.titulo, a.valor, a.detalhes, a.lido, a.criado_em
     from alertas a order by a.criado_em desc, a.id desc limit 100`;
   const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from alertas where not lido`;
-  const [sync] = await sql`select inicio, fim, erro from sincronizacoes order by id desc limit 1`;
+  const [sync] = await sql`select inicio, fim, erro, avisos from sincronizacoes order by id desc limit 1`;
   return { naoLidos: n, alertas, ultimaSincronizacao: sync ?? null, intervaloMinutos: config.intervaloMinutos };
 }
 
@@ -183,10 +183,6 @@ api.patch("/api/transacoes/:id", async ({ params, corpo }) => {
   return atual;
 });
 
-// ───────────────────────── Contas ─────────────────────────
-
-api.get("/api/contas", () => sql`select id, nome, numero, tipo from contas order by tipo, nome`);
-
 // ───────────────────────── Categorias ─────────────────────────
 
 api.get("/api/categorias", () => sql`
@@ -261,7 +257,7 @@ api.post("/api/recategorizar", async () => ({ recategorizadas: await recategoriz
 // ───────────────────────── Regras ─────────────────────────
 
 api.get("/api/regras", () => sql`
-  select r.*, c.nome as categoria_nome, c.cor as categoria_cor, c.icone as categoria_icone, ct.nome as conta_nome
+  select r.*, c.nome as categoria_nome, c.cor as categoria_cor, c.icone as categoria_icone, coalesce(ct.apelido, ct.nome) as conta_nome
   from regras r join categorias c on c.id = r.categoria_id left join contas ct on ct.id = r.conta_id
   order by r.prioridade, r.id`);
 

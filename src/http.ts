@@ -62,7 +62,7 @@ export function json(res: ServerResponse, status: number, corpo: unknown): void 
   res.end(JSON.stringify(corpo));
 }
 
-export function lerCorpo(req: IncomingMessage): Promise<any> {
+export function lerCorpo(req: IncomingMessage, maximo = 1_000_000): Promise<any> {
   // Na Vercel o corpo pode já vir lido pelo runtime (req.body); no servidor local, lê o stream.
   const pre = (req as IncomingMessage & { body?: unknown }).body;
   if (pre !== undefined && pre !== null) {
@@ -76,9 +76,10 @@ export function lerCorpo(req: IncomingMessage): Promise<any> {
   }
   return new Promise((ok, falha) => {
     let dados = "";
+    req.setEncoding("utf8"); // acentos divididos entre dois pedaços não se perdem
     req.on("data", (p) => {
       dados += p;
-      if (dados.length > 1_000_000) falha(new ErroHttp(413, "Corpo muito grande"));
+      if (dados.length > maximo) falha(new ErroHttp(413, "Corpo muito grande"));
     });
     req.on("end", () => {
       if (!dados) return ok({});

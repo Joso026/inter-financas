@@ -1,6 +1,7 @@
 // Gastos e ganhos fixos: geração das ocorrências mensais e conciliação com o extrato.
 import { sql } from "./db.js";
 import { normalizar } from "./categorizacao.js";
+import { noDiaADia } from "./filtros.js";
 import { diaNoMes, diferencaDias, hojeISO, inicioMes, mesDe, somarDias } from "./datas.js";
 
 export const MESES_HISTORICO = 12; // ocorrências geradas para trás
@@ -181,13 +182,18 @@ export async function conciliar(): Promise<ResultadoConciliacao> {
     const minData = somarDias(pendentes[0].vencimento, -JANELA_DIAS);
     const usadas = new Set(usadasLista.map((x) => x.transacao_id));
     const transacoes = await sql<Candidata[]>`
-      select id, data, descricao, valor, conta_id from transacoes where data >= ${minData}`;
+      select t.id, t.data, t.descricao, t.valor, t.conta_id from transacoes t
+      where t.data >= ${minData} and (${noDiaADia()}
+        or t.conta_id in (select conta_id from recorrentes where ativo and conta_id is not null))`;
+    const doDiaADia = new Set((await sql<{ id: string }[]>`select id from contas where papel = 'dia_a_dia'`).map((c) => c.id));
 
     const pares: { oc: number; tx: string; recorrente: number; valor: number }[] = [];
     for (const p of pendentes) {
       let melhor: { t: Candidata; nota: number } | null = null;
       for (const t of transacoes) {
         if (usadas.has(t.id)) continue;
+        // Conta guardada ou só acompanhada não paga fixo, a não ser que o fixo aponte para ela.
+        if (!p.conta_id && !doDiaADia.has(t.conta_id)) continue;
         const nota = pontuar(p, { vencimento: p.vencimento, valor_previsto: p.oc_previsto }, t);
         if (nota != null && (!melhor || nota < melhor.nota)) melhor = { t, nota };
       }
@@ -326,7 +332,7 @@ export async function candidatas(ocorrenciaId: number) {
   if (!p) throw new Error("Ocorrência não encontrada");
   const sinal = p.tipo === "gasto" ? sql`valor < 0` : sql`valor > 0`;
   const lista = await sql<(Candidata & { conta_nome: string; categoria_nome: string | null; ocupada: boolean })[]>`
-    select t.id, t.data, t.descricao, t.valor, t.conta_id, c.nome as conta_nome, cat.nome as categoria_nome,
+    select t.id, t.data, t.descricao, t.valor, t.conta_id, coalesce(c.apelido, c.nome) as conta_nome, cat.nome as categoria_nome,
            exists (select 1 from ocorrencias o where o.transacao_id = t.id and o.id <> ${ocorrenciaId}) as ocupada
     from transacoes t join contas c on c.id = t.conta_id left join categorias cat on cat.id = t.categoria_id
     where ${sinal} and t.data between ${somarDias(p.vencimento, -25)} and ${somarDias(p.vencimento, 25)}`;

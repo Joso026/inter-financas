@@ -11,17 +11,26 @@ const deslocar = (comp, n) => {
 };
 
 export async function telaAnalises(raiz) {
+  const contas = await api("/api/contas");
+  const variosPapeis = contas.some((c) => c.papel !== "dia_a_dia");
+  let conta = ""; // vazio = contas do dia a dia
   const graficos = [];
   const painelEvolucao = el("section", { class: "painel" });
   const painelResultado = el("section", { class: "painel" });
   const painelCategorias = el("section", { class: "painel" });
+  if (contas.length > 1) {
+    const sel = el("select", { onchange: () => { conta = sel.value; carregarEvolucao(); carregarCategorias(); } },
+      el("option", { value: "", textContent: "Contas do dia a dia" }),
+      contas.map((c) => el("option", { value: c.id, textContent: c.nome })));
+    raiz.append(el("section", { class: "painel" }, el("label", { class: "check" }, "Analisar", sel)));
+  }
   raiz.append(painelCategorias, el("div", { class: "duas-colunas" }, painelEvolucao, painelResultado));
 
   // ── Evolução (período escolhido: 6, 12 ou 24 meses) ──
   let mesesEvolucao = Number(localStorage.getItem("analisesMeses")) || 12;
   async function carregarEvolucao() {
     graficos.splice(0).forEach((g) => g.destroy());
-    const ev = await api(`/api/analises/evolucao?meses=${mesesEvolucao}`);
+    const ev = await api(`/api/analises/evolucao?meses=${mesesEvolucao}&conta=${encodeURIComponent(conta)}`);
     const rotulos = ev.map((m) => mesCurto(m.competencia) + (m.parcial ? "*" : ""));
     const cEvo = el("canvas");
     const cRes = el("canvas");
@@ -39,7 +48,7 @@ export async function telaAnalises(raiz) {
     painelEvolucao.replaceChildren(
       el("h2", {}, "Entradas e saídas por mês", seletor),
       el("div", { style: { height: "280px" } }, cEvo),
-      el("p", { class: "sub", textContent: "* mês em andamento. Não inclui pagamento de fatura, investimentos e transferências entre contas próprias." }),
+      el("p", { class: "sub", textContent: "* mês em andamento. Não inclui investimentos e transferências entre contas próprias." }),
       tabelaDados(el, ["Mês", "Entradas", "Saídas", "Resultado", "Poupança"], ev.map((m, i) => [
         rotulos[i], brl(m.entradas), brl(m.saidas), brl(m.resultado), m.taxaPoupanca == null ? "—" : `${m.taxaPoupanca.toLocaleString("pt-BR")}%`,
       ])));
@@ -86,7 +95,7 @@ export async function telaAnalises(raiz) {
   let competencia = iso(new Date()).slice(0, 7);
   let mostrar = "todas"; // todas | acima | abaixo
   async function carregarCategorias() {
-    const r = await api(`/api/analises/categorias?competencia=${competencia}`);
+    const r = await api(`/api/analises/categorias?competencia=${competencia}&conta=${encodeURIComponent(conta)}`);
     const MOSTRAR = [["todas", "Todas"], ["acima", "Acima da média"], ["abaixo", "Abaixo da média"]];
     const visiveis = r.categorias.filter((c) => mostrar === "todas"
       || (mostrar === "acima" ? c.variacaoMedia == null || c.variacaoMedia > 0 : c.variacaoMedia != null && c.variacaoMedia < 0));
@@ -118,7 +127,7 @@ export async function telaAnalises(raiz) {
     fim.setMonth(fim.getMonth() + 1, 0);
     const de = r.competencia.slice(0, 10);
     const ate = `${fim.getFullYear()}-${String(fim.getMonth() + 1).padStart(2, "0")}-${String(fim.getDate()).padStart(2, "0")}`;
-    const href = `#/extrato/categoria=${c.id ?? "sem"}&periodo=personalizado&de=${de}&ate=${ate}&tipo=saida`;
+    const href = `#/extrato/categoria=${c.id ?? "sem"}&periodo=personalizado&de=${de}&ate=${ate}&tipo=saida${conta ? `&conta=${encodeURIComponent(conta)}` : variosPapeis ? "&conta=dia_a_dia" : ""}`;
     const v = c.variacaoMedia;
     return el("a", { class: "meter-linha", href, title: `${c.qtd} lançamento(s) neste mês` },
       el("span", { class: "nome" }, el("span", { class: "ponto", style: { background: c.cor } }), ` ${c.icone ?? ""} ${c.nome}`),
