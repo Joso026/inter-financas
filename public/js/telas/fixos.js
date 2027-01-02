@@ -1,5 +1,6 @@
 // Fixos: mês com status de cada gasto/ganho fixo, sugestões, cadastro e parcelas futuras.
-import { api, brl, dataBR, el, iso, toast } from "../util.js";
+import { api, brl, dataBR, el, iso, toast, trocar } from "../util.js";
+import { telaAssinaturas } from "./assinaturas.js";
 import { abrirDialogoFixo, abrirDialogoPagamento } from "../dialogo-fixo.js";
 
 const SITUACAO = {
@@ -16,6 +17,11 @@ const deslocar = (comp, n) => {
 };
 
 export async function telaFixos(raiz, params) {
+  const aba = params.get("aba") === "assinaturas" ? "assinaturas" : "mes";
+  raiz.append(el("nav", { class: "abas", "aria-label": "Seções de Fixos" },
+    [["mes", "Fixos do mês", "#/fixos"], ["assinaturas", "Assinaturas", "#/fixos/aba=assinaturas"]].map(([k, rotulo, href]) =>
+      el("a", { href, class: k === aba ? "ativa" : "", "aria-current": k === aba ? "page" : null, textContent: rotulo }))));
+  if (aba === "assinaturas") return telaAssinaturas(raiz);
   const [categorias, contas] = await Promise.all([api("/api/categorias"), api("/api/contas")]);
   let competencia = params.get("mes") ?? iso(new Date()).slice(0, 7);
 
@@ -35,7 +41,7 @@ export async function telaFixos(raiz, params) {
   async function carregarMes() {
     const m = await api(`/api/fixos?competencia=${competencia}`);
     const r = m.resumo;
-    topo.replaceChildren(el("div", { style: { display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" } },
+    trocar(topo, el("div", { style: { display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" } },
       el("button", { textContent: "◀", title: "Mês anterior", onclick: () => { competencia = deslocar(m.competencia, -1); carregarMes(); } }),
       el("h2", { style: { margin: 0, fontSize: "18px", textTransform: "capitalize", minWidth: "170px", textAlign: "center" }, textContent: nomeMes(m.competencia) }),
       el("button", { textContent: "▶", title: "Próximo mês", onclick: () => { competencia = deslocar(m.competencia, 1); carregarMes(); } }),
@@ -48,7 +54,7 @@ export async function telaFixos(raiz, params) {
       el("button", { class: "primario", textContent: "+ Novo fixo", onclick: () => novoFixo() })));
 
     const sobra = r.ganhosPrevistos - r.gastosPrevistos - r.parcelasCartao;
-    cartoes.replaceChildren(
+    trocar(cartoes,
       cartao("Ganhos fixos", brl(r.ganhosRecebidos), `de ${brl(r.ganhosPrevistos)} previstos`, "pos"),
       cartao("Gastos fixos", brl(r.gastosPagos), `de ${brl(r.gastosPrevistos)} previstos`, "neg"),
       cartao("Ainda a pagar", brl(r.gastosPendentes + r.parcelasCartao),
@@ -57,7 +63,7 @@ export async function telaFixos(raiz, params) {
       cartao("Sobra prevista", brl(sobra), "ganhos fixos − gastos fixos − parcelas", sobra >= 0 ? "pos" : "neg"));
 
     if (!m.ocorrencias.length) {
-      painelMes.replaceChildren(el("h2", {}, "Fixos do mês"),
+      trocar(painelMes, el("h2", {}, "Fixos do mês"),
         el("div", { class: "vazio", textContent: "Nenhum fixo neste mês. Cadastre os seus ou use as sugestões abaixo." }));
       return;
     }
@@ -94,7 +100,7 @@ export async function telaFixos(raiz, params) {
       ];
     };
     const linhas = [...grupo("ganho", "Ganhos"), ...grupo("gasto", "Gastos")];
-    painelMes.replaceChildren(
+    trocar(painelMes,
       el("h2", {}, "Fixos do mês"),
       el("div", { style: { display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "6px" } },
         chips(SITUACOES, "situacao", contarSituacao), chips(TIPOS, "tipo")),
@@ -146,7 +152,7 @@ export async function telaFixos(raiz, params) {
     const lista = await api("/api/sugestoes-fixos");
     painelSugestoes.hidden = !lista.length;
     if (!lista.length) return;
-    painelSugestoes.replaceChildren(
+    trocar(painelSugestoes,
       el("h2", {}, `Sugestões de fixos (${lista.length})`),
       el("p", { class: "sub", style: { marginTop: 0 }, textContent: "Lançamentos que se repetem todo mês com valor parecido. Cadastre os que são mesmo fixos." }),
       el("table", {}, el("tbody", {}, lista.map((s) => el("tr", { title: s.exemplos.map((e) => `${dataBR(e.data)} ${e.descricao} ${brl(e.valor)}`).join("\n") },
@@ -167,7 +173,7 @@ export async function telaFixos(raiz, params) {
   // ── Cadastro ──
   async function carregarCadastro() {
     const lista = await api("/api/recorrentes");
-    painelCadastro.replaceChildren(
+    trocar(painelCadastro,
       el("h2", {}, "Cadastro de fixos", el("button", { textContent: "+ Novo fixo", onclick: () => novoFixo() })),
       lista.length
         ? el("table", {}, el("tbody", {}, lista.map((f) => el("tr", { style: f.ativo ? {} : { opacity: ".5" } },
@@ -191,7 +197,7 @@ export async function telaFixos(raiz, params) {
   // ── Parcelas ──
   async function carregarParcelas() {
     const p = await api("/api/parcelas");
-    painelParcelas.replaceChildren(el("h2", {}, "Parcelas futuras do cartão"));
+    trocar(painelParcelas, el("h2", {}, "Parcelas futuras do cartão"));
     if (!p.compras.length) {
       painelParcelas.append(el("div", { class: "vazio", textContent: "Nenhuma compra parcelada em aberto. (Se você tem cartão do Inter, confira se ele está incluído no compartilhamento do Meu Pluggy.)" }));
       return;

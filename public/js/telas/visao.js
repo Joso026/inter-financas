@@ -1,7 +1,7 @@
 // Visão geral: saldos, resumo do mês, gastos por categoria e alertas.
-import { api, brl, dataBR, el } from "../util.js";
+import { api, brl, dataBR, el, trocar } from "../util.js";
 import { atualizarAlertas } from "../app.js";
-import { painelLimite, painelVencer } from "../painel-limite.js";
+import { painelLimite, painelVencer, painelSemana } from "../painel-limite.js";
 
 const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const nomeMes = (comp) => new Date(`${comp.slice(0, 7)}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
@@ -51,7 +51,7 @@ export async function telaVisao(raiz, params = new URLSearchParams()) {
       !atual ? el("span", { class: "sub", textContent: passado ? "Saldos da conta e alertas são de hoje." : "Mês futuro: valores previstos pela projeção." }) : null)));
 
   // ── Quanto posso gastar e o que vence (só faz sentido no mês atual) ──
-  if (lim) raiz.append(el("div", { class: "duas-colunas" }, painelLimite(lim), painelVencer(lim)));
+  if (lim) raiz.append(el("div", { class: "duas-colunas" }, painelLimite(lim), painelVencer(lim)), painelSemana(lim.semana));
 
   // ── Saldos (sempre de hoje) + saldo do mês escolhido ──
   let cartaoSaldoMes = null;
@@ -140,7 +140,7 @@ export async function telaVisao(raiz, params = new URLSearchParams()) {
     ["nao_vistos", "Não vistos", (a) => !a.lido],
     ["gastos", "Gastos novos", (a) => a.tipo === "gasto_novo"],
     ["fixos", "Fixos", (a) => a.tipo === "fixo_atrasado" || a.tipo === "fixo_a_vencer" || a.tipo === "valor_diferente"],
-    ["avisos", "Avisos", (a) => ["duplicado", "assinatura_nova", "aumento_preco", "gasto_atipico", "orcamento", "conta_nova"].includes(a.tipo)],
+    ["avisos", "Avisos", (a) => ["duplicado", "assinatura_nova", "aumento_preco", "gasto_atipico", "orcamento", "conta_nova", "assinatura_cancelada"].includes(a.tipo)],
   ];
   let filtroAlerta = localStorage.getItem("filtroAlertas") ?? "todos";
   let ultimo = alertas;
@@ -148,7 +148,7 @@ export async function telaVisao(raiz, params = new URLSearchParams()) {
 
   function renderAlertas(m) {
     ultimo = m;
-    chipsAlerta.replaceChildren(...FILTROS_ALERTA.map(([k, rotulo, f]) => {
+    trocar(chipsAlerta, ...FILTROS_ALERTA.map(([k, rotulo, f]) => {
       const n = m.alertas.filter(f).length;
       return el("button", { type: "button", class: filtroAlerta === k ? "ativo" : "", textContent: `${rotulo} (${n})`, onclick: () => {
         filtroAlerta = k;
@@ -156,7 +156,7 @@ export async function telaVisao(raiz, params = new URLSearchParams()) {
         renderAlertas(ultimo);
       } });
     }));
-    listaAlertas.replaceChildren(chipsAlerta);
+    trocar(listaAlertas, chipsAlerta);
     if (m.ultimaSincronizacao?.erro) listaAlertas.append(el("div", { class: "erro", textContent: "Última sincronização falhou: " + m.ultimaSincronizacao.erro }));
     if (m.ultimaSincronizacao?.avisos) listaAlertas.append(el("div", { class: "erro", textContent: "Um banco não atualizou: " + m.ultimaSincronizacao.avisos }));
     const filtro = (FILTROS_ALERTA.find(([k]) => k === filtroAlerta) ?? FILTROS_ALERTA[0])[2];
@@ -193,6 +193,7 @@ function detalheAlerta(a) {
   if (a.tipo === "conta_nova") return d.papel === "reserva" ? "Entrou como dinheiro guardado · mude em Contas" : "Entrou só para acompanhar · mude em Contas";
   if (a.tipo === "duplicado") return `Possível duplicidade · ${dataBR(d.outra_data)} e ${dataBR(d.data)}`;
   if (a.tipo === "assinatura_nova") return `Primeira cobrança · ${dataBR(d.data)}`;
+  if (a.tipo === "assinatura_cancelada") return `Você marcou para cancelar em ${dataBR(d.decidido_em)} · cobrada em ${dataBR(d.data)}`;
   if (a.tipo === "aumento_preco") return `Antes ${brl(d.anterior)} (+${d.variacao_pct}%) · ${dataBR(d.data)}`;
   if (a.tipo === "gasto_atipico") return `O normal da categoria é ~${brl(d.normal)} · ${dataBR(d.data)}`;
   if (a.tipo === "orcamento") return `Limite ${brl(d.limite)} · ${d.pct}% usado`;

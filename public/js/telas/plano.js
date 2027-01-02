@@ -1,6 +1,7 @@
 // Plano: diagnóstico com plano de ação, orçamentos por categoria, metas e fechamentos mensais.
-import { api, brl, dataBR, el, iso, opcoesCategorias, toast } from "../util.js";
+import { api, brl, dataBR, el, iso, opcoesCategorias, toast, trocar } from "../util.js";
 import { painelDividas } from "../painel-dividas.js";
+import { painelReserva } from "../painel-reserva.js";
 
 const NIVEL = {
   critico: { icone: "!", rotulo: "Crítico" },
@@ -24,13 +25,14 @@ export async function telaPlano(raiz) {
   const pMetas = el("section", { class: "painel" });
   const pFech = el("section", { class: "painel" });
   const dividas = painelDividas({ aoMudar: () => carregarDiagnostico() });
-  raiz.append(pDiag, dividas.painel, el("div", { class: "duas-colunas" }, pOrc, pMetas), pFech);
+  const reserva = painelReserva();
+  raiz.append(pDiag, dividas.painel, reserva.painel, el("div", { class: "duas-colunas" }, pOrc, pMetas), pFech);
 
   // ── Diagnóstico ──
   async function carregarDiagnostico() {
-    pDiag.replaceChildren(el("h2", {}, "Diagnóstico e plano de ação"), el("div", { class: "vazio", textContent: "Analisando…" }));
+    trocar(pDiag, el("h2", {}, "Diagnóstico e plano de ação"), el("div", { class: "vazio", textContent: "Analisando…" }));
     const itens = await api("/api/plano/diagnostico");
-    pDiag.replaceChildren(
+    trocar(pDiag,
       el("h2", {}, "Diagnóstico e plano de ação",
         el("span", { class: "sub", textContent: "Regras simples de organização do orçamento; não é recomendação de investimento." })),
       itens.length
@@ -51,7 +53,7 @@ export async function telaPlano(raiz) {
     const selNova = el("select", {}, opcoesCategorias(semOrc, "", { incluirVazia: "Categoria…" }));
     const valNova = el("input", { type: "number", min: "1", step: "10", placeholder: "limite R$", style: { width: "110px" } });
 
-    pOrc.replaceChildren(
+    trocar(pOrc,
       el("h2", {}, `Orçamentos de ${nomeMes(r.competencia).toLowerCase()}`),
       r.orcamentos.length
         ? el("div", { class: "orc-lista" }, r.orcamentos.map(linhaOrcamento))
@@ -112,7 +114,7 @@ export async function telaPlano(raiz) {
   async function carregarMetas() {
     const r = await api("/api/metas");
     const temReserva = r.metas.some((m) => m.tipo === "reserva");
-    pMetas.replaceChildren(
+    trocar(pMetas,
       el("h2", {}, "Metas", el("button", { class: "primario", textContent: "+ Nova meta", onclick: () => dialogoMeta() })),
       !temReserva && r.reservaSugerida > 0 ? el("div", { class: "diag dica", style: { marginBottom: "12px" } },
         el("span", { class: "diag-icone", textContent: "i" }),
@@ -142,7 +144,7 @@ export async function telaPlano(raiz) {
           historico.hidden = !historico.hidden;
           if (historico.hidden) return;
           const ap = await api(`/api/metas/${m.id}/aportes`);
-          historico.replaceChildren(...(ap.length ? ap.map((a) => el("div", {},
+          trocar(historico, ...(ap.length ? ap.map((a) => el("div", {},
             el("span", { textContent: `${dataBR(a.data)}${a.observacao ? " · " + a.observacao : ""}` }),
             el("span", {},
               el("span", { class: a.valor < 0 ? "neg" : "pos", textContent: brl(a.valor) }),
@@ -235,7 +237,7 @@ export async function telaPlano(raiz) {
     anterior.setMonth(anterior.getMonth() - 1, 1);
     const compAnterior = iso(anterior).slice(0, 7);
     const temAnterior = lista.some((f) => f.competencia.slice(0, 7) === compAnterior);
-    pFech.replaceChildren(
+    trocar(pFech,
       el("h2", {}, "Fechamentos mensais",
         el("button", { textContent: temAnterior ? `Refazer ${nomeMes(compAnterior + "-01").toLowerCase()}` : `Fechar ${nomeMes(compAnterior + "-01").toLowerCase()}`, onclick: async () => {
           await api("/api/fechamentos", { metodo: "POST", corpo: { competencia: compAnterior } });
@@ -271,5 +273,5 @@ export async function telaPlano(raiz) {
           el("span", { class: "valor", textContent: brl(c.total) }))))));
   }
 
-  await Promise.all([carregarDiagnostico(), dividas.carregar(), carregarOrcamentos(), carregarMetas(), carregarFechamentos()]);
+  await Promise.all([carregarDiagnostico(), dividas.carregar(), reserva.carregar(), carregarOrcamentos(), carregarMetas(), carregarFechamentos()]);
 }

@@ -216,7 +216,7 @@ export async function diagnostico(): Promise<Item[]> {
   if (ass.total > 0) {
     itens.push({ id: "assinaturas", nivel: "dica", titulo: `${brl(ass.total)} em assinaturas nos últimos 30 dias`,
       texto: `${ass.qtd} cobrança(s) diferentes. Revise se todas ainda são usadas: cancelar uma de ${brl(ass.total / Math.max(1, ass.qtd))} economiza ${brl((ass.total / Math.max(1, ass.qtd)) * 12)} por ano.`,
-      acao: { rotulo: "Ver assinaturas", href: `#/extrato/periodo=90` } });
+      acao: { rotulo: "Ver assinaturas", href: "#/fixos/aba=assinaturas" } });
   }
   const tar = { total: extras.tar_total };
   if (tar.total > 0) {

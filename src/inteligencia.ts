@@ -3,6 +3,7 @@ import { sql } from "./db.js";
 import { normalizar } from "./categorizacao.js";
 import { chaveDescricao } from "./analise.js";
 import { alertarVarios, type NovoAlerta } from "./fixos.js";
+import { decisoesAssinaturas } from "./guardar.js";
 import { contaNosTotais, noDiaADia } from "./filtros.js";
 
 /** Junta os alertas de uma verificação para gravar todos numa instrução só. */
@@ -46,12 +47,12 @@ function mediana(nums: number[]): number {
 export async function verificarAlertasInteligentes(): Promise<number> {
   const hoje = hojeISO();
   const recente = somarDias(hoje, -DIAS_VERIFICACAO);
-  const historico = await sql<Tx[]>`
+  const [historico, decisoes] = await Promise.all([sql<Tx[]>`
     select t.id, t.conta_id, t.data, t.descricao, t.valor, t.categoria_id, c.nome as categoria_nome,
            t.categoria_pluggy, t.recorrente_id, t.parcelas_total
     from transacoes t left join categorias c on c.id = t.categoria_id
     where t.valor < 0 and t.data >= ${somarDias(hoje, -400)} and ${contaNosTotais()}
-    order by t.data`;
+    order by t.data`, decisoesAssinaturas()]);
   const recentes = historico.filter((t) => t.data >= recente);
   const { alertar, gravar } = coletor();
   const anteriores = (t: Tx) => historico.filter((h) => h.data < t.data);
@@ -79,6 +80,13 @@ export async function verificarAlertasInteligentes(): Promise<number> {
     if (ehAssinatura && mesmos.length === 0) {
       n += await alertar(`assin:${chave}`, "assinatura_nova", `Assinatura nova: ${t.descricao}`, valor,
         { data: t.data, transacao_id: t.id });
+    }
+
+    // Assinatura que a pessoa decidiu cancelar e foi cobrada depois disso.
+    const decisao = decisoes.get(chave);
+    if (decisao?.decisao === "cancelar" && t.data > decisao.decidido_em) {
+      n += await alertar(`canc:${t.id}`, "assinatura_cancelada", `Cobrada de novo: ${t.descricao}`, valor,
+        { data: t.data, decidido_em: decisao.decidido_em, transacao_id: t.id });
     }
 
     // 3) Aumento de preço: algo que se repete todo mês com valor estável e veio mais caro.

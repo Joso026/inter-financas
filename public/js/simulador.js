@@ -1,5 +1,5 @@
 // Simulador "posso comprar?": mostra o efeito de uma compra no limite por dia e no saldo dos próximos meses. Não grava nada.
-import { api, brl, el, iso } from "./util.js";
+import { api, brl, el, iso, trocar } from "./util.js";
 import { mesCurto } from "./graficos.js";
 
 export function painelSimulador({ ganhosVariaveis }) {
@@ -17,9 +17,9 @@ export function painelSimulador({ ganhosVariaveis }) {
       const q = new URLSearchParams({
         valor: lerValor(valor.value), parcelas: parcelas.value, inicio: inicio.value, ganhosVariaveis: ganhosVariaveis() ? "1" : "0",
       });
-      saida.replaceChildren(...resultado(await api(`/api/simular?${q}`), mesAtual));
+      trocar(saida, ...resultado(await api(`/api/simular?${q}`), mesAtual));
     } catch (e) {
-      saida.replaceChildren(el("div", { class: "erro", textContent: e.message }));
+      trocar(saida, el("div", { class: "erro", textContent: e.message }));
     } finally {
       botao.disabled = false;
     }

@@ -1,5 +1,5 @@
 // Diálogo de criar/editar fixo (gasto ou ganho recorrente), com prévia dos lançamentos que o padrão encontra.
-import { api, brl, dataBR, el, iso, opcoesCategorias, toast } from "./util.js";
+import { api, brl, dataBR, el, iso, opcoesCategorias, toast, trocar } from "./util.js";
 
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
@@ -44,7 +44,7 @@ export function abrirDialogoFixo({ fixo = {}, categorias, contas }) {
           const r = await api("/api/regras/testar", { metodo: "POST", corpo: { padrao: padrao.value, modo: "contem", conta_id: conta.value || null } });
           const sinal = tipo.value === "gasto" ? (t) => t.valor < 0 : (t) => t.valor > 0;
           const ex = r.exemplos.filter(sinal);
-          previa.replaceChildren(
+          trocar(previa,
             el("b", { textContent: `O texto aparece em ${r.total} lançamento(s)` }),
             ...ex.slice(0, 6).map((t) => el("div", {},
               el("span", { textContent: `${dataBR(t.data)} · ${t.descricao}` }),
@@ -147,7 +147,7 @@ export function abrirDialogoPagamento(ocorrencia) {
         lista.textContent = "Nenhum lançamento compatível perto do vencimento.";
         return;
       }
-      lista.replaceChildren(...cands.map((t) => {
+      trocar(lista, ...cands.map((t) => {
         const radio = el("input", { type: "radio", name: "cand", value: t.id, onchange: () => (escolhida = t.id) });
         return el("label", { style: { display: "flex", gap: "8px", alignItems: "center", padding: "4px 0", cursor: "pointer" } },
           radio,

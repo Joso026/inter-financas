@@ -1,5 +1,5 @@
 // Projeções: saldo previsto no fim do mês e nos próximos meses.
-import { api, brl, dataBR, el } from "../util.js";
+import { api, brl, dataBR, el, trocar } from "../util.js";
 import { COR, barra, criarGrafico, mesCurto, opcoesBase, tabelaDados } from "../graficos.js";
 import { painelSimulador } from "../simulador.js";
 
@@ -15,7 +15,7 @@ export async function telaProjecoes(raiz) {
     graficos.forEach((g) => g.destroy());
     graficos = [];
 
-    controles.replaceChildren(el("div", { style: { display: "flex", gap: "16px", alignItems: "center", flexWrap: "wrap" } },
+    trocar(controles, el("div", { style: { display: "flex", gap: "16px", alignItems: "center", flexWrap: "wrap" } },
       el("span", { class: "sub", textContent: "Horizonte" }),
       el("div", { class: "atalhos" }, [6, 12, 24].map((n) =>
         el("button", { class: estado.meses === n ? "ativo" : "", textContent: `${n} meses`, onclick: () => { estado.meses = n; carregar(); } }))),
@@ -30,7 +30,7 @@ export async function telaProjecoes(raiz) {
 
     // ── Números principais ──
     const ritmoPct = p.premissas.gastoVariavelMedio > 0 ? m.ritmoVariavel / p.premissas.gastoVariavelMedio : 0;
-    corpo.replaceChildren(
+    trocar(corpo,
       el("div", { class: "grade" },
         cartao("Saldo hoje", brl(p.saldoAtual), "contas correntes", p.saldoAtual < 0 ? "neg" : ""),
         cartao(`Previsto em ${dataBR(fimMes.toISOString())}`, brl(m.saldoFimMes), `faltam ${m.diasRestantes} dias`, m.saldoFimMes < 0 ? "neg" : "pos"),

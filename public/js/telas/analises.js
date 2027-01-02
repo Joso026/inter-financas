@@ -1,5 +1,5 @@
 // Análises: evolução mensal (entradas × saídas, resultado) e gastos por categoria comparados com a média.
-import { api, brl, el, iso } from "../util.js";
+import { api, brl, el, iso, trocar } from "../util.js";
 import { COR, barra, criarGrafico, mesCurto, opcoesBase, tabelaDados } from "../graficos.js";
 
 const nomeMes = (comp) => new Date(`${comp.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
@@ -45,14 +45,14 @@ export async function telaAnalises(raiz) {
         carregarEvolucao();
       } })));
 
-    painelEvolucao.replaceChildren(
+    trocar(painelEvolucao,
       el("h2", {}, "Entradas e saídas por mês", seletor),
       el("div", { style: { height: "280px" } }, cEvo),
       el("p", { class: "sub", textContent: "* mês em andamento. Não inclui investimentos e transferências entre contas próprias." }),
       tabelaDados(el, ["Mês", "Entradas", "Saídas", "Resultado", "Poupança"], ev.map((m, i) => [
         rotulos[i], brl(m.entradas), brl(m.saidas), brl(m.resultado), m.taxaPoupanca == null ? "—" : `${m.taxaPoupanca.toLocaleString("pt-BR")}%`,
       ])));
-    painelResultado.replaceChildren(
+    trocar(painelResultado,
       el("h2", {}, "Quanto sobrou (ou faltou) por mês",
         mediaPoupanca == null ? "" : el("span", { class: "sub", textContent: `Taxa de poupança média: ${mediaPoupanca.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` })),
       el("div", { style: { height: "280px" } }, cRes),
@@ -102,7 +102,7 @@ export async function telaAnalises(raiz) {
     const maior = Math.max(1, ...r.categorias.map((c) => Math.max(c.atual, c.media3)));
     const variacaoTotal = r.totais.media3 > 0 ? ((r.totais.atual - r.totais.media3) / r.totais.media3) * 100 : null;
 
-    painelCategorias.replaceChildren(
+    trocar(painelCategorias,
       el("h2", {},
         el("span", { style: { display: "flex", gap: "10px", alignItems: "center" } },
           el("button", { textContent: "◀", onclick: () => { competencia = deslocar(r.competencia, -1); carregarCategorias(); } }),

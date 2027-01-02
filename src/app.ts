@@ -9,6 +9,7 @@ import "./api-desafio.js";
 import "./api-limite.js";
 import "./api-dividas.js";
 import "./api-contas.js";
+import "./api-guardar.js";
 import { sincronizar } from "./sync.js";
 import { cronAutorizado, login, loginAtivo, logout, sessaoValida, verificarConfiguracao } from "./auth.js";
 import { ErroHttp, json, lerCorpo, servirArquivo } from "./http.js";

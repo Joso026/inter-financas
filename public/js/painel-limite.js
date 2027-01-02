@@ -42,3 +42,27 @@ export function painelVencer({ proximas }) {
             el("td", { class: `valor ${c.tipo === "gasto" ? "neg" : "pos"}`, textContent: (c.tipo === "gasto" ? "−" : "+") + brl(c.valor) }),
             el("td", { class: `valor ${c.saldoDepois < 0 ? "neg" : ""}`, textContent: brl(c.saldoDepois) }))))));
 }
+
+/** Orçamento da semana. O limite por dia continua mandando: aqui ele só é mostrado até domingo. */
+export function painelSemana(s) {
+  const linha = (o) => {
+    const passou = o.resta < 0;
+    const pct = o.limite > 0 ? Math.min(100, (o.gasto / o.limite) * 100) : o.gasto > 0 ? 100 : 0;
+    return el("div", { class: "orc-linha" },
+      el("div", { class: "orc-topo" },
+        el("a", { href: `#/extrato/categoria=${o.categoria_id}&classe=nao_fixos&conta=dia_a_dia&tipo=saida&periodo=personalizado&de=${s.de}&ate=${s.ate}`, style: { color: "inherit" }, textContent: `${o.icone ?? ""} ${o.nome}`.trim() }),
+        el("span", { class: `status ${passou ? "atrasado" : "ok"}`, textContent: passou ? `! Passou ${brl(-o.resta)}` : `✓ Restam ${brl(o.resta)}` })),
+      el("div", { class: "orc-trilho" }, el("div", { class: `orc-preenchido ${passou ? "critico" : "bom"}`, style: { width: `${pct}%` } })),
+      el("div", { class: "orc-rodape" },
+        el("span", { textContent: `${brl(o.gasto)} de ${brl(o.limite)} nesta semana` }),
+        passou && o.proximas != null ? el("span", { class: "sub", textContent: `as próximas semanas ficam com ${brl(o.proximas)}` }) : null));
+  };
+  return el("section", { class: "painel" },
+    el("h2", {}, "Esta semana", el("span", { class: "sub", textContent: `${diaMes(s.de)} a ${diaMes(s.ate)}` })),
+    el("p", { style: { marginTop: 0 } }, "Você pode gastar ", el("b", { textContent: brl(s.livre) }), ` de hoje até ${diaMes(s.ate)}, seguindo o limite por dia.`),
+    s.orcamentos.length
+      ? [s.orcamentosPassam ? el("p", { class: "sub", textContent: `Os orçamentos ainda permitem ${brl(s.restaOrcamentos)} nesta semana, mais do que você tem livre. Vale o valor menor.` }) : null,
+         el("div", { class: "orc-lista" }, s.orcamentos.map(linha)),
+         el("p", { class: "sub", textContent: "Os fixos de cada categoria saem do orçamento antes de dividir o mês em semanas. Assinaturas ficam de fora, porque são cobradas uma vez por mês." })]
+      : el("p", { class: "sub" }, "Para dividir por categoria, ", el("a", { href: "#/plano", textContent: "crie orçamentos no Plano" }), "."));
+}

@@ -1,5 +1,5 @@
 // Diálogo de criar/editar regra, com prévia ao vivo das transações capturadas.
-import { api, brl, dataBR, el, opcoesCategorias, toast } from "./util.js";
+import { api, brl, dataBR, el, opcoesCategorias, toast, trocar } from "./util.js";
 
 /**
  * @param {object} opts
@@ -40,7 +40,7 @@ export function abrirDialogoRegra({ regra = {}, categorias, contas }) {
         if (!padrao.value.trim()) return (previa.textContent = "Digite um padrão para ver o que a regra captura.");
         try {
           const r = await api("/api/regras/testar", { metodo: "POST", corpo: { ...dados(), categoria_id: 0 } });
-          previa.replaceChildren(
+          trocar(previa,
             el("b", { textContent: `Captura ${r.total} transação(ões)` + (r.manuais ? ` (${r.manuais} com categoria manual não serão alteradas)` : "") }),
             ...r.exemplos.map((t) => el("div", {},
               el("span", { textContent: `${dataBR(t.data)} · ${t.descricao}` }),

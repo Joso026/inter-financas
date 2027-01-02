@@ -1,5 +1,5 @@
 // Desafio dos depósitos: valores sem data marcada, meta mensal e análise do que já foi guardado e do que falta.
-import { api, brl, dataBR, el, toast } from "../util.js";
+import { api, brl, dataBR, el, toast, trocar } from "../util.js";
 
 const FAIXA = 35; // quantos depósitos em cada bloco da lista
 const FILTROS = { todos: "Todos", fazer: "A fazer", feitos: "Feitos" };
@@ -37,7 +37,7 @@ export async function telaDesafio(raiz) {
       el("div", { class: "extra", textContent: extra }));
     const proximo = cartao("Menor valor em aberto", p ? brl(p.valor) : "Concluído ✓", p ? "ou escolha qualquer outro na lista" : "Todos os depósitos foram feitos");
     if (p) proximo.append(el("button", { class: "primario", style: { marginTop: "10px" }, textContent: "✓ Marcar como feito", onclick: (ev) => marcar(p, true, ev.currentTarget) }));
-    cartoes.replaceChildren(
+    trocar(cartoes,
       proximo,
       cartao("Já guardado", brl(r.guardado), `${r.feitos} de ${r.depositos.length} depósitos`, "pos"),
       cartao("Falta guardar", brl(r.falta), `${r.depositos.length - r.feitos} depósitos · total ${brl(r.total)}`),
@@ -73,7 +73,7 @@ export async function telaDesafio(raiz) {
       } else frases.push("O seu ritmo aparece aqui depois do primeiro mês completo de depósitos.");
     }
 
-    pAnalise.replaceChildren(
+    trocar(pAnalise,
       el("h2", {}, "Meta mensal e análise"),
       el("form", { class: "filtros", onsubmit: (ev) => { ev.preventDefault(); salvar(campo.value ? Number(campo.value) : null); } },
         el("label", { class: "campo" }, "Quero guardar por mês", campo),
@@ -114,7 +114,7 @@ export async function telaDesafio(raiz) {
     const passa = (d) => filtro === "todos" || (filtro === "feitos") === Boolean(d.feito_em);
     const qtd = { todos: r.depositos.length, fazer: r.depositos.length - r.feitos, feitos: r.feitos };
     const visiveis = blocos.map((lista, i) => blocoFaixa(i, lista, lista.filter(passa))).filter(Boolean);
-    pLista.replaceChildren(
+    trocar(pLista,
       el("h2", {}, r.nome, el("span", { class: "sub", textContent: "Sem data e em qualquer ordem. Marque depois de guardar o dinheiro." })),
       el("div", { class: "atalhos", style: { marginBottom: "12px" } }, Object.entries(FILTROS).map(([id, nome]) => el("button", {
         class: filtro === id ? "ativo" : "", "aria-pressed": String(filtro === id), textContent: `${nome} (${qtd[id]})`,

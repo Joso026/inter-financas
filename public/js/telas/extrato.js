@@ -1,5 +1,5 @@
 // Extrato com filtros, troca de categoria por clique e exportação CSV.
-import { api, brl, chipCategoria, dataBR, el, iso, opcoesCategorias, sugerirPadrao, toast } from "../util.js";
+import { api, brl, chipCategoria, dataBR, el, iso, opcoesCategorias, sugerirPadrao, toast, trocar } from "../util.js";
 import { abrirDialogoRegra } from "../dialogo-regra.js";
 
 const PAGINA = 100;
@@ -70,7 +70,7 @@ export async function telaExtrato(raiz, params) {
   const maisBox = el("div", { style: { textAlign: "center", marginTop: "12px" } });
 
   function renderAtalhos() {
-    atalhos.replaceChildren(...PERIODOS.map(([k, rotulo]) =>
+    trocar(atalhos, ...PERIODOS.map(([k, rotulo]) =>
       el("button", { type: "button", class: f.periodo === k ? "ativo" : "", textContent: rotulo, onclick: () => {
         Object.assign(f, { periodo: k, ...intervalo(k) });
         inDe.value = f.de;
@@ -104,7 +104,7 @@ export async function telaExtrato(raiz, params) {
   function linha(t) {
     const tr = el("tr");
     const celulaCat = el("td");
-    const pintarChip = () => celulaCat.replaceChildren(chipCategoria(t, editar));
+    const pintarChip = () => trocar(celulaCat, chipCategoria(t, editar));
 
     function editar() {
       const sel = el("select", {},
@@ -137,7 +137,7 @@ export async function telaExtrato(raiz, params) {
           pintarChip();
         }
       });
-      celulaCat.replaceChildren(sel);
+      trocar(celulaCat, sel);
       sel.focus();
     }
 
@@ -155,7 +155,7 @@ export async function telaExtrato(raiz, params) {
     const r = await api(`/api/transacoes?${query({ limite: PAGINA, offset })}`);
     if (offset === 0) {
       tbody.replaceChildren();
-      totais.replaceChildren(
+      trocar(totais,
         el("span", {}, "Saídas ", el("b", { class: "neg", textContent: brl(r.saidas) })),
         el("span", {}, "Entradas ", el("b", { class: "pos", textContent: brl(r.entradas) })),
         el("span", {}, "Resultado ", el("b", { class: r.entradas - r.saidas >= 0 ? "pos" : "neg", textContent: brl(r.entradas - r.saidas) })),
@@ -164,7 +164,7 @@ export async function telaExtrato(raiz, params) {
     if (!r.total) tbody.append(el("tr", {}, el("td", { colSpan: 4, class: "vazio", textContent: "Nenhum lançamento com esses filtros." })));
     r.itens.forEach((t) => tbody.append(linha(t)));
     offset += r.itens.length;
-    maisBox.replaceChildren(offset < r.total
+    trocar(maisBox, offset < r.total
       ? el("button", { textContent: `Carregar mais (${r.total - offset} restantes)`, onclick: carregar })
       : "");
     btnCsv.href = `/api/transacoes.csv?${query()}`;

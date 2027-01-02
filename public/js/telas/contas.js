@@ -1,5 +1,5 @@
 // Contas: papel e apelido de cada uma, importação de extrato em arquivo e transferências entre contas.
-import { api, brl, dataBR, el, toast } from "../util.js";
+import { api, brl, dataBR, el, toast, trocar } from "../util.js";
 import { lerValor } from "../simulador.js";
 
 const PAPEIS = {
@@ -32,7 +32,7 @@ export async function telaContas(raiz) {
   // ── Lista ──
   async function carregarContas() {
     contas = await api("/api/contas");
-    pContas.replaceChildren(el("h2", {}, "Suas contas"),
+    trocar(pContas, el("h2", {}, "Suas contas"),
       contas.length
         ? el("div", { style: { overflowX: "auto" } }, el("table", {},
             el("thead", {}, el("tr", {}, ["Conta", "Saldo", ""].map((h, i) => el("th", { class: i === 1 ? "valor" : "", textContent: h })))),
@@ -90,16 +90,16 @@ export async function telaContas(raiz) {
       const f = arquivo.files[0];
       saida.replaceChildren();
       if (!f) return;
-      if (f.size > MAX_ARQUIVO) return saida.replaceChildren(el("div", { class: "erro", textContent: "Arquivo grande demais. Exporte um período menor." }));
+      if (f.size > MAX_ARQUIVO) return trocar(saida, el("div", { class: "erro", textContent: "Arquivo grande demais. Exporte um período menor." }));
       try {
         const conteudo = await lerArquivo(f);
         const p = await api("/api/importar/previa", { metodo: "POST", corpo: { conteudo } });
-        if (arquivo.files[0] === f) saida.replaceChildren(previa(p, conteudo));
+        if (arquivo.files[0] === f) trocar(saida, previa(p, conteudo));
       } catch (e) {
-        saida.replaceChildren(el("div", { class: "erro", textContent: e.message }));
+        trocar(saida, el("div", { class: "erro", textContent: e.message }));
       }
     });
-    pImportar.replaceChildren(
+    trocar(pImportar,
       el("h2", {}, "Importar extrato de outro banco"),
       el("p", { class: "sub", style: { marginTop: 0 }, textContent: "Para contas que não conectam pela Pluggy, como a de outra pessoa. Exporte o extrato em OFX (melhor) ou CSV no site do banco. Importe só com a concordância do dono da conta: quem tiver a senha do painel verá os lançamentos." }),
       arquivo, saida);
@@ -156,7 +156,7 @@ export async function telaContas(raiz) {
         carregarTransferencias();
       } catch (e) { toast(e.message); }
     };
-    pTransf.replaceChildren(
+    trocar(pTransf,
       el("h2", {}, `Transferências entre suas contas? (${pares.length})`,
         pares.length > 1 ? el("button", { textContent: "Confirmar todas", onclick: () => confirm(`Marcar ${pares.length} pares como “Entre contas próprias”?`) && confirmar(pares) }) : null),
       el("p", { class: "sub", style: { marginTop: 0 }, textContent: "Mesmo valor saindo de uma conta e entrando em outra em até 2 dias. Confirmando, os dois lados deixam de contar como gasto e ganho." }),

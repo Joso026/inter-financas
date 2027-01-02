@@ -1,5 +1,5 @@
 // Plano para quitar dívidas (tela Plano): cadastro manual e comparação das ordens de pagamento.
-import { api, brl, el, toast } from "./util.js";
+import { api, brl, el, toast, trocar } from "./util.js";
 import { mesCurto } from "./graficos.js";
 import { lerValor } from "./simulador.js";
 
@@ -17,7 +17,7 @@ export function painelDividas({ aoMudar = () => {} } = {}) {
     try {
       r = await api(`/api/dividas?extra=${encodeURIComponent(extra)}`);
     } catch (e) {
-      if (extra === "0") return painel.replaceChildren(el("h2", {}, "Plano para quitar dívidas"), el("div", { class: "erro", textContent: e.message }));
+      if (extra === "0") return trocar(painel, el("h2", {}, "Plano para quitar dívidas"), el("div", { class: "erro", textContent: e.message }));
       toast(e.message);
       extra = "0"; // valor guardado inválido: recomeça do zero
       localStorage.setItem(CHAVE_EXTRA, extra);
@@ -25,10 +25,10 @@ export function painelDividas({ aoMudar = () => {} } = {}) {
     }
     const titulo = el("h2", {}, "Plano para quitar dívidas", el("button", { class: "primario", textContent: "+ Nova dívida", onclick: () => dialogo() }));
     if (!r.dividas.length) {
-      return painel.replaceChildren(titulo, el("div", { class: "vazio", textContent: "Nenhuma dívida cadastrada. Cadastre cada uma para ver qual pagar primeiro e quando você termina." }));
+      return trocar(painel, titulo, el("div", { class: "vazio", textContent: "Nenhuma dívida cadastrada. Cadastre cada uma para ver qual pagar primeiro e quando você termina." }));
     }
     const s = r.resumo;
-    painel.replaceChildren(titulo,
+    trocar(painel, titulo,
       s.abertas
         ? el("p", { style: { marginTop: 0 } }, "Você deve ", el("b", { textContent: brl(s.total) }), ` em ${s.abertas} dívida(s), com ${brl(s.parcelas)} de parcelas por mês.`)
         : el("p", { class: "pos", style: { marginTop: 0 }, textContent: "✓ Todas as dívidas cadastradas estão quitadas." }),

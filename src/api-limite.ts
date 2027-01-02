@@ -3,16 +3,17 @@ import { api } from "./api.js";
 import { sugerirFixos } from "./analise.js";
 import { calcularLimite, simularCompra } from "./calculo-limite.js";
 import { dadosLimite, situacaoLimite } from "./limite.js";
+import { fecharSemana, situacaoSemana } from "./guardar.js";
 import { projetar } from "./projecao.js";
-import { inicioMes } from "./datas.js";
+import { hojeISO, inicioMes } from "./datas.js";
 import { ErroHttp, inteiro, numero } from "./http.js";
 
 const MAX_MESES = 24;
 
 api.get("/api/limite", async () => {
-  const [situacao, sugestoes] = await Promise.all([situacaoLimite(), sugerirFixos()]);
+  const [situacao, sugestoes, semana] = await Promise.all([situacaoLimite(), sugerirFixos(), situacaoSemana(hojeISO())]);
   // Fixo sem cadastro deixa o limite alto demais: a tela avisa.
-  return { ...situacao, gastosSemCadastro: sugestoes.filter((s) => s.tipo === "gasto").length };
+  return { ...situacao, semana: fecharSemana(semana, situacao.limite), gastosSemCadastro: sugestoes.filter((s) => s.tipo === "gasto").length };
 });
 
 api.get("/api/simular", async ({ url }) => {

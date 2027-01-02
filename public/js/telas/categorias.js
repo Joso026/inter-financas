@@ -1,5 +1,5 @@
 // Categorias (CRUD), regras de categorização e mapeamento das categorias Pluggy.
-import { api, el, opcoesCategorias, toast } from "../util.js";
+import { api, el, opcoesCategorias, toast, trocar } from "../util.js";
 import { abrirDialogoRegra } from "../dialogo-regra.js";
 
 const TIPOS = { gasto: "Gasto", ganho: "Ganho", ambos: "Ambos" };
@@ -31,7 +31,7 @@ export async function telaCategorias(raiz) {
     const categoriasV = categorias.filter((c) => casa(c.nome));
     const pluggyV = pluggy.filter((p) => casa(p.nome, categorias.find((c) => c.id === p.categoria_id)?.nome));
     // ── Regras ──
-    painelRegras.replaceChildren(
+    trocar(painelRegras,
       el("h2", {}, "Regras de categorização",
         el("div", { style: { display: "flex", gap: "8px" } },
           el("button", { textContent: "Reaplicar todas", title: "Recalcula a categoria de todas as transações não editadas à mão", onclick: async () => {
@@ -77,7 +77,7 @@ export async function telaCategorias(raiz) {
         : el("div", { class: "vazio", textContent: termo ? "Nenhuma regra com esse texto." : "Nenhuma regra ainda. Dica: no Extrato, ao trocar a categoria de uma transação, aparece o atalho “Criar regra”." }));
 
     // ── Categorias ──
-    painelCats.replaceChildren(
+    trocar(painelCats,
       el("h2", {}, "Categorias", el("button", { class: "primario", textContent: "+ Nova categoria", onclick: () => dialogoCategoria() })),
       el("table", {},
         el("thead", {}, el("tr", {}, ["Categoria", "Tipo", "Lançamentos", ""].map((h) => el("th", { textContent: h })))),
@@ -98,7 +98,7 @@ export async function telaCategorias(raiz) {
             } })))))));
 
     // ── Mapeamento Pluggy ──
-    painelPluggy.replaceChildren(
+    trocar(painelPluggy,
       el("h2", {}, "Categorias da Pluggy"),
       el("p", { class: "sub", style: { marginTop: 0 }, textContent:
         "A Pluggy envia uma categoria (em inglês) para cada transação. Aqui você escolhe para qual categoria sua cada uma vai." }),

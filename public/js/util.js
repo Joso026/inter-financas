@@ -20,6 +20,11 @@ export function el(tag, props = {}, ...filhos) {
   return e;
 }
 
+/** Troca o conteúdo de um elemento. Aceita listas e ignora null/false (o replaceChildren nativo escreveria “null” na tela). */
+export function trocar(pai, ...filhos) {
+  pai.replaceChildren(...filhos.flat().filter((f) => f != null && f !== false));
+}
+
 export async function api(caminho, { metodo = "GET", corpo } = {}) {
   const r = await fetch(caminho, {
     method: metodo,

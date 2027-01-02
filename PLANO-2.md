@@ -1,6 +1,6 @@
 # Plano 2: avisar antes do gasto
 
-Status: **aprovado em 02/01/2027** · Fase 1 implementada em 02/01/2027, aguardando conferência · plano para quitar dívidas (Fase 4) antecipado e implementado em 02/01/2027 · Fase 2 implementada em 02/01/2027, falta conectar ou importar os outros bancos · restante não iniciado
+Status: **aprovado em 02/01/2027** · Fase 1 implementada em 02/01/2027, aguardando conferência · plano para quitar dívidas (Fase 4) antecipado e implementado em 02/01/2027 · Fase 2 implementada em 02/01/2027, falta conectar ou importar os outros bancos · Fase 3 implementada em 02/01/2027 · restante não iniciado
 
 Escopo: as 10 ideias aprovadas no brainstorm. O modo casal (segundo acesso, divisão de gastos) está fora.
 
@@ -60,7 +60,7 @@ Cada fase termina com testes, um commit e a sua conferência. As fases 1 e 3 a 5
 
 **Depende de você:** conectar o banco no Meu Pluggy, colocar o novo ID em `PLUGGY_ITEM_IDS` (no `.env` e na Vercel) e ter o OK da sua esposa para guardar o extrato dela aqui.
 
-### Fase 3. Guardar e cortar (ideias 3, 4 e 5)
+### Fase 3. Guardar e cortar (ideias 3, 4 e 5) ✅
 
 - Migração `013_essenciais_assinaturas.sql`: `categorias.essencial` e tabela `assinaturas` (chave, decisão, data).
 - **Reserva em meses:** saldo das contas `reserva` ÷ média mensal de gastos essenciais. As essenciais vêm pré-marcadas (mercado, moradia, contas, saúde, transporte), e você ajusta.
