@@ -4,6 +4,7 @@ import { sql } from "./db.js";
 import { projetar } from "./projecao.js";
 import { situacaoOrcamentos } from "./inteligencia.js";
 import { sugerirFixos } from "./analise.js";
+import { parcelaNaoCobreJuros, type Divida } from "./calculo-dividas.js";
 import { contaNosTotais, noDiaADia } from "./filtros.js";
 import { diferencaDias, hojeISO, inicioMes, somarDias } from "./datas.js";
 
@@ -78,7 +79,7 @@ export async function diagnostico(): Promise<Item[]> {
   const itens: Item[] = [];
 
   // Todas as leituras são independentes: dispara tudo de uma vez (o pool tem 5 conexões).
-  const [p, cats, orcTodos, atrasadosRes, sugestoes, fixosRes, poupancaRes, extrasRes, metas] = await Promise.all([
+  const [p, cats, orcTodos, atrasadosRes, sugestoes, fixosRes, poupancaRes, extrasRes, metas, dividas] = await Promise.all([
     projetar({ meses: 1, ganhosVariaveis: true }),
     categoriasDoMes(comp),
     situacaoOrcamentos(comp),
@@ -103,6 +104,7 @@ export async function diagnostico(): Promise<Item[]> {
       from transacoes t left join categorias c on c.id = t.categoria_id
       where t.data >= ${somarDias(hoje, -90)} and ${noDiaADia()}`,
     situacaoMetas(),
+    sql<(Divida & { atrasada: boolean })[]>`select id, nome, saldo, juros_mes, parcela, atrasada from dividas where saldo > 0`,
   ]);
 
   // ── Projeção do mês ──
@@ -124,6 +126,21 @@ export async function diagnostico(): Promise<Item[]> {
       texto: `Nesse ritmo o mês fecha com ${brl(m.ritmoVariavel)} em variáveis, contra a média de ${brl(media)}.`,
       acao: { rotulo: "Ver análises", href: "#/analises" },
     });
+  }
+
+  // ── Dívidas ──
+  const crescendo = dividas.filter(parcelaNaoCobreJuros);
+  if (crescendo.length) {
+    itens.push({ id: "dividas-crescendo", nivel: "critico",
+      titulo: `${crescendo.length} dívida(s) crescem mesmo com a parcela em dia`,
+      texto: `Os juros passam da parcela em: ${crescendo.map((d) => d.nome).join(", ")}. Renegociar a taxa vem antes de pagar mais.`,
+      acao: { rotulo: "Ver dívidas", href: "#/plano" } });
+  }
+  const emAtraso = dividas.filter((d) => d.atrasada && !crescendo.includes(d));
+  if (emAtraso.length) {
+    itens.push({ id: "dividas-atrasadas", nivel: "atencao", titulo: `${emAtraso.length} dívida(s) em atraso`,
+      texto: `Peça o valor atualizado e uma proposta que caiba no mês: ${emAtraso.map((d) => d.nome).join(", ")}.`,
+      acao: { rotulo: "Ver dívidas", href: "#/plano" } });
   }
 
   // ── Categorias que já passaram da média do mês inteiro ──

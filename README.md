@@ -99,7 +99,7 @@ Para abrir uma segunda cópia do painel sem sincronizar (útil para testes), def
 - **Fixos:** mês a mês (◀ ▶), status de cada fixo, quanto falta pagar, sobra prevista, sugestões, cadastro e parcelas futuras.
 - **Projeções:** simulador "posso comprar?", saldo previsto no fim do mês e nos próximos meses, com gráfico do saldo real e projetado e das entradas e saídas previstas.
 - **Análises:** gastos por categoria (com a média de referência) e evolução mensal.
-- **Plano:** diagnóstico com plano de ação, orçamentos, metas e fechamentos mensais.
+- **Plano:** diagnóstico com plano de ação, plano para quitar dívidas, orçamentos, metas e fechamentos mensais.
 - **Categorias e regras:** cadastro de categorias, regras com prévia do que capturam e mapeamento das categorias da Pluggy.
 
 ## Estrutura
@@ -118,6 +118,7 @@ Para abrir uma segunda cópia do painel sem sincronizar (útil para testes), def
 | `src/filtros.ts` | O que conta nos totais (papel da conta e categoria), usado por todas as consultas |
 | `src/calculo-limite.ts` | Contas do limite por dia, dos vencimentos e do simulador (sem banco, coberto por testes) |
 | `src/limite.ts`, `src/api-limite.ts` | Dados e endpoints do limite e do simulador |
+| `src/calculo-dividas.ts`, `src/api-dividas.ts` | Simulação de quitação (coberta por testes) e endpoints das dívidas |
 | `testes/*.test.mjs` | Testes automáticos (`npm test`) |
 | `src/api-analises.ts` | Endpoints de projeção e análises |
 | `src/inteligencia.ts` | Alertas inteligentes e situação dos orçamentos |

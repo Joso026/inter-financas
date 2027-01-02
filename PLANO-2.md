@@ -1,6 +1,6 @@
 # Plano 2: avisar antes do gasto
 
-Status: **aprovado em 02/01/2027** · Fase 1 implementada em 02/01/2027, aguardando conferência · Fases 2 a 5 não iniciadas
+Status: **aprovado em 02/01/2027** · Fase 1 implementada em 02/01/2027, aguardando conferência · plano para quitar dívidas (Fase 4) antecipado e implementado em 02/01/2027 · restante não iniciado
 
 Escopo: as 10 ideias aprovadas no brainstorm. O modo casal (segundo acesso, divisão de gastos) está fora.
 
@@ -49,7 +49,7 @@ Cada fase termina com testes, um commit e a sua conferência. As fases 1 e 3 a 5
 
 ### Fase 2. Todos os bancos juntos (ideia 9)
 
-- Migração `011_contas_origem.sql`: `contas.origem` (`pluggy` | `arquivo`), `contas.apelido` e data do último extrato importado.
+- Migração `012_contas_origem.sql`: `contas.origem` (`pluggy` | `arquivo`), `contas.apelido` e data do último extrato importado.
 - Sincronização isolada por conexão: uma falha vira aviso, e as outras continuam.
 - **Conta de guardar:** conexão Pluggy, se você for titular. Papel `reserva`. Se ela não aparecer, entra por arquivo.
 - **Conta da esposa:** ela exporta o extrato em OFX (ou CSV) e você importa na tela. Papel `acompanhar`. Reimportar o mesmo arquivo não duplica lançamentos.
@@ -62,7 +62,7 @@ Cada fase termina com testes, um commit e a sua conferência. As fases 1 e 3 a 5
 
 ### Fase 3. Guardar e cortar (ideias 3, 4 e 5)
 
-- Migração `012_essenciais_assinaturas.sql`: `categorias.essencial` e tabela `assinaturas` (chave, decisão, data).
+- Migração `013_essenciais_assinaturas.sql`: `categorias.essencial` e tabela `assinaturas` (chave, decisão, data).
 - **Reserva em meses:** saldo das contas `reserva` ÷ média mensal de gastos essenciais. As essenciais vêm pré-marcadas (mercado, moradia, contas, saúde, transporte), e você ajusta.
 - **Orçamento por semana:** divide o que resta do mês pelas semanas que faltam e recalcula quando uma estoura. Usa os orçamentos por categoria quando existirem e, sem eles, o livre do limite por dia. Não cria um segundo limite concorrente.
 - **Assinaturas:** nova aba em Fixos com custo mensal e anual, último aumento e decisão "manter" ou "cancelar". Se uma marcada como "cancelar" for cobrada de novo, gera alerta.
@@ -71,9 +71,9 @@ Cada fase termina com testes, um commit e a sua conferência. As fases 1 e 3 a 5
 
 ### Fase 4. Renda e dívidas (ideias 7 e 8)
 
-- Migração `013_dividas.sql`: tabela `dividas` (nome, saldo, juros ao mês, parcela mínima, ativo).
+- Migração `011_dividas.sql` ✅: tabela `dividas` (nome, saldo, juros ao mês, parcela, atraso, fixo ligado).
 - **Salário nivelado:** usa os meses completos do histórico e sugere uma renda segura, igual à média dos 3 meses mais fracos. Mostra quanto separar nos meses bons e quanto usar nos fracos.
-- **Plano para quitar dívidas** (na tela Plano): compara pagar primeiro a de maior juro e a de menor saldo, com data de término e total de juros de cada uma. Avisa se a parcela não cobre os juros. Sem dívidas cadastradas, a seção fica recolhida.
+- **Plano para quitar dívidas** ✅ (na tela Plano, antecipado): compara pagar primeiro a de maior juro e a de menor saldo, com data de término e total de juros de cada uma. Avisa se a parcela não cobre os juros. Sem dívidas cadastradas, a seção fica recolhida.
 
 **Pronto quando:** os cálculos batem com exemplos conferidos à mão.
 

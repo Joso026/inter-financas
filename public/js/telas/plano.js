@@ -1,5 +1,6 @@
 // Plano: diagnóstico com plano de ação, orçamentos por categoria, metas e fechamentos mensais.
 import { api, brl, dataBR, el, iso, opcoesCategorias, toast } from "../util.js";
+import { painelDividas } from "../painel-dividas.js";
 
 const NIVEL = {
   critico: { icone: "!", rotulo: "Crítico" },
@@ -22,7 +23,8 @@ export async function telaPlano(raiz) {
   const pOrc = el("section", { class: "painel" });
   const pMetas = el("section", { class: "painel" });
   const pFech = el("section", { class: "painel" });
-  raiz.append(pDiag, el("div", { class: "duas-colunas" }, pOrc, pMetas), pFech);
+  const dividas = painelDividas({ aoMudar: () => carregarDiagnostico() });
+  raiz.append(pDiag, dividas.painel, el("div", { class: "duas-colunas" }, pOrc, pMetas), pFech);
 
   // ── Diagnóstico ──
   async function carregarDiagnostico() {
@@ -269,5 +271,5 @@ export async function telaPlano(raiz) {
           el("span", { class: "valor", textContent: brl(c.total) }))))));
   }
 
-  await Promise.all([carregarDiagnostico(), carregarOrcamentos(), carregarMetas(), carregarFechamentos()]);
+  await Promise.all([carregarDiagnostico(), dividas.carregar(), carregarOrcamentos(), carregarMetas(), carregarFechamentos()]);
 }
