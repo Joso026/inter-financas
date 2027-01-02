@@ -10,14 +10,16 @@ export async function situacaoRenda() {
   const mes = inicioMes(hojeISO());
   const de = inicioMes(mes, -MESES_HISTORICO);
   const [linhas, [hist], [dividas]] = await Promise.all([
+    // Estorno e Pix devolvido desfazem um gasto: diminuem as saídas em vez de virar renda.
     // Empréstimo recebido não é renda: contaria como ganho um dinheiro que precisa ser devolvido.
     sql<MesRenda[]>`
       select to_char(m, 'YYYY-MM-DD') as competencia,
-             coalesce(sum(x.valor) filter (where x.valor > 0 and not x.emprestimo), 0) as entradas,
-             coalesce(-sum(x.valor) filter (where x.valor < 0), 0) as saidas
+             coalesce(sum(x.valor) filter (where x.valor > 0 and not x.emprestimo and not x.devolucao), 0) as entradas,
+             coalesce(-sum(x.valor) filter (where x.valor < 0 or x.devolucao), 0) as saidas
       from generate_series(${de}::date, ${mes}::date, interval '1 month') m
       left join (
-        select t.data, t.valor, coalesce(c.nome = 'Empréstimos' or 'loans' = any(c.categorias_pluggy), false) as emprestimo
+        select t.data, t.valor, coalesce(c.nome = 'Empréstimos' or 'loans' = any(c.categorias_pluggy), false) as emprestimo,
+               (t.valor > 0 and t.descricao ~* '^(estorno|pix enviado devolvido)') as devolucao -- mesma regra de ehDevolucao
         from transacoes t left join categorias c on c.id = t.categoria_id
         where t.data >= ${de} and ${contaNosTotais()}) x on x.data >= m and x.data < m + interval '1 month'
       group by m order by m`,

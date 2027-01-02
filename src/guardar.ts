@@ -1,7 +1,7 @@
 // Reserva em meses, orçamento da semana e assinaturas, com os dados do banco.
 import { sql } from "./db.js";
-import { chaveDescricao } from "./analise.js";
-import { inicioComum, orcamentoDaSemana, reservaEmMeses, resumirAssinatura, semanaDoMes, type OrcamentoMes } from "./calculo-guardar.js";
+import { chaveLugar, lugarBruto } from "./texto.js";
+import { ehRegular, inicioComum, orcamentoDaSemana, reservaEmMeses, resumirAssinatura, semanaDoMes, type OrcamentoMes } from "./calculo-guardar.js";
 import type { Limite } from "./calculo-limite.js";
 import { contaNosTotais, noDiaADia } from "./filtros.js";
 import { hojeISO, inicioMes, somarDias } from "./datas.js";
@@ -80,36 +80,48 @@ export async function decisoesAssinaturas(): Promise<Map<string, { decisao: Deci
 export async function listarAssinaturas() {
   const hoje = hojeISO();
   const [lista, decisoes] = await Promise.all([
-    // Vale a categoria do lançamento ou a do fixo ligado a ele.
-    sql<{ data: string; descricao: string; valor: number }[]>`
-      select t.data, t.descricao, -t.valor as valor
-      from transacoes t left join recorrentes r on r.id = t.recorrente_id
-      where t.valor < 0 and t.data >= ${somarDias(hoje, -800)} and ${noDiaADia()} and coalesce(t.parcelas_total, 1) <= 1
-        and exists (select 1 from categorias c where c.id in (t.categoria_id, r.categoria_id)
-                    and (c.nome = 'Assinaturas' or 'video streaming' = any(c.categorias_pluggy)))
+    // `marcada`: está na categoria Assinaturas (a do lançamento ou a do fixo ligado a ele).
+    // As outras só entram se forem muito regulares. Transferência fica de fora: mesada e aluguel também são regulares.
+    sql<{ data: string; descricao: string; valor: number; marcada: boolean; fixo: boolean }[]>`
+      select t.data, t.descricao, -t.valor as valor, t.recorrente_id is not null as fixo,
+             exists (select 1 from categorias a where a.id in (t.categoria_id, r.categoria_id)
+                     and (a.nome = 'Assinaturas' or 'video streaming' = any(a.categorias_pluggy))) as marcada
+      from transacoes t left join recorrentes r on r.id = t.recorrente_id left join categorias c on c.id = t.categoria_id
+      where t.valor < 0 and t.data >= ${somarDias(hoje, -800)} and ${contaNosTotais()} and coalesce(t.parcelas_total, 1) <= 1
+        and coalesce(c.nome, '') <> 'Transferências'
       order by t.data, t.id`,
     decisoesAssinaturas(),
   ]);
   const grupos = new Map<string, typeof lista>();
   for (const t of lista) {
-    const chave = chaveDescricao(t.descricao) || t.descricao.toLowerCase().slice(0, 60);
+    const chave = chaveLugar(t.descricao);
     grupos.set(chave, [...(grupos.get(chave) ?? []), t] as typeof lista);
   }
-  const itens = [...grupos].map(([chave, g]) => {
+  const itens = [...grupos].flatMap(([chave, g]) => {
     const d = decisoes.get(chave);
+    const marcada = g.some((t) => t.marcada);
+    // Fora da categoria, exige valor igual (2%): conta de luz e academia variam ou já são fixos.
+    if (!d && !marcada && (g.some((t) => t.fixo) || !ehRegular(g, hoje, 0.02))) return [];
     const r = resumirAssinatura(g, hoje);
-    return {
-      chave, nome: chave.replace(/(^|\s)\S/g, (x) => x.toUpperCase()), busca: inicioComum(g.map((t) => t.descricao)), ...r,
+    const decidida = d?.decisao === "manter" || d?.decisao === "cancelar";
+    const certa = decidida || (marcada && (r.ritmo === "anual" || ehRegular(g, hoje)));
+    return [{
+      chave, nome: lugarBruto(g[g.length - 1].descricao).replace(/\s+/g, " "), busca: inicioComum(g.map((t) => lugarBruto(t.descricao))), ...r,
       decisao: d?.decisao ?? null, decididoEm: d?.decidido_em ?? null,
       cobradaDepois: d?.decisao === "cancelar" && r.ultima.data > d.decidido_em,
-    };
+      // A parada sem decisão não precisa de resposta: não está mais custando nada.
+      grupo: certa ? "certa" : r.ritmo === "parou" ? "parada" : "conferir",
+    }];
   });
-  const validas = itens.filter((i) => i.decisao !== "nao_e");
+  const validas = itens.filter((i) => i.decisao !== "nao_e").sort((a, b) => b.mensal - a.mensal || b.ultima.data.localeCompare(a.ultima.data));
+  const certas = validas.filter((i) => i.grupo === "certa");
   const somar = (l: typeof itens, k: "mensal" | "anual") => arred(l.reduce((s, i) => s + i[k], 0));
-  const cancelar = validas.filter((i) => i.decisao === "cancelar");
+  const cancelar = certas.filter((i) => i.decisao === "cancelar");
   return {
-    itens: validas.sort((a, b) => b.mensal - a.mensal || b.ultima.data.localeCompare(a.ultima.data)),
+    itens: certas,
+    conferir: validas.filter((i) => i.grupo === "conferir"),
+    paradas: validas.filter((i) => i.grupo === "parada"),
     descartadas: itens.filter((i) => i.decisao === "nao_e").map((i) => ({ chave: i.chave, nome: i.nome })),
-    resumo: { mensal: somar(validas, "mensal"), anual: somar(validas, "anual"), economiaMensal: somar(cancelar, "mensal"), economiaAnual: somar(cancelar, "anual") },
+    resumo: { mensal: somar(certas, "mensal"), anual: somar(certas, "anual"), economiaMensal: somar(cancelar, "mensal"), economiaAnual: somar(cancelar, "anual") },
   };
 }

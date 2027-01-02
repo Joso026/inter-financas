@@ -50,7 +50,7 @@ export async function telaAssinaturas(raiz) {
     const r = await api("/api/assinaturas");
     const s = r.resumo;
     trocar(grade,
-      cartao("Assinaturas por mês", brl(s.mensal), "as que ainda estão sendo cobradas"),
+      cartao("Assinaturas por mês", brl(s.mensal), r.conferir.length ? `faltam ${r.conferir.length} para você conferir abaixo` : "as que ainda estão sendo cobradas"),
       cartao("Em um ano", brl(s.anual), "mantendo o preço de hoje"),
       cartao("Economia se cancelar as marcadas", `${brl(s.economiaMensal)}/mês`, `${brl(s.economiaAnual)} por ano`));
     trocar(painel,
@@ -58,6 +58,12 @@ export async function telaAssinaturas(raiz) {
       el("p", { class: "sub", style: { marginTop: 0 }, textContent: "O painel não cancela nada: cancele no site ou app do serviço. Se uma marcada para cancelar for cobrada de novo, você recebe um aviso." }),
       r.itens.length ? el("div", {}, r.itens.map(linha))
         : el("div", { class: "vazio", textContent: "Nenhuma assinatura encontrada. Se faltar alguma, mude a categoria dela para “Assinaturas” no Extrato." }),
+      r.conferir.length ? [
+        el("h3", { textContent: `Confira: é assinatura? (${r.conferir.length})` }),
+        el("p", { class: "sub", textContent: "Ainda não entram na soma. Empresas de pagamento, como Pagar.me e Vindi, aparecem aqui porque o banco não diz qual loja cobrou." }),
+        el("div", {}, r.conferir.map(linha))] : null,
+      r.paradas.length ? el("details", {},
+        el("summary", { textContent: `Sem cobrança recente (${r.paradas.length})` }), el("div", {}, r.paradas.map(linha))) : null,
       r.itens.length ? el("p", { class: "sub", textContent: "Falta alguma? No Extrato, mude a categoria dela para “Assinaturas”." }) : null,
       r.descartadas.length ? el("details", {},
         el("summary", { textContent: `Marcadas como “não é assinatura” (${r.descartadas.length})` }),

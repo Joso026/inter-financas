@@ -96,6 +96,18 @@ export function resumirAssinatura(cobrancas: Cobranca[], hoje: string) {
   };
 }
 
+/**
+ * Cobrança com cara de assinatura: uma por mês, em pelo menos 3 meses, sempre perto do mesmo dia e do mesmo valor.
+ * Empresas que só processam pagamentos (valores e datas soltos) não passam.
+ */
+export function ehRegular(cobrancas: Cobranca[], hoje: string, tolerancia = 0.25): boolean {
+  const ult = cobrancas.slice(-4);
+  if (ult.length < 3 || diferencaDias(hoje, ult[ult.length - 1].data) > DIAS_MENSAL) return false;
+  const med = mediana(ult.map((c) => c.valor));
+  return ult.every((c) => Math.abs(c.valor - med) <= med * tolerancia)
+    && ult.slice(1).every((c, i) => { const d = diferencaDias(c.data, ult[i].data); return d >= 24 && d <= 38; });
+}
+
 /** Parte igual no começo de todas as descrições, para o link do extrato achar todas. */
 export function inicioComum(descricoes: string[]): string {
   let p = descricoes[0] ?? "";

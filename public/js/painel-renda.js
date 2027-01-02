@@ -22,8 +22,8 @@ export function painelRenda() {
         ? `entraram ${brl(a.entrou)}. Passou ${brl(a.separar)} da renda segura: com as contas do mês cobertas, separe esse valor para os meses fracos.`
         : `entraram ${brl(a.entrou)}. Faltam ${brl(a.faltaParaSegura)} para chegar à renda segura; só separe o que passar dela.`),
       n.passaDaSegura > 0
-        ? el("p", { class: "neg", textContent: `Seu gasto médio é ${brl(n.gastoMedio)} por mês, ${brl(n.passaDaSegura)} acima da renda segura. Nos meses fracos vai faltar dinheiro enquanto essa diferença não cair.` })
-        : el("p", { class: "sub", textContent: `Seu gasto médio (${brl(n.gastoMedio)} por mês) cabe na renda segura.` }),
+        ? el("p", { class: "neg", textContent: `Nos últimos 3 meses você gastou em média ${brl(n.gastoMedio)} por mês, ${brl(n.passaDaSegura)} acima da renda segura. Nos meses fracos vai faltar dinheiro enquanto essa diferença não cair.` })
+        : el("p", { class: "sub", textContent: `Seu gasto médio dos últimos 3 meses (${brl(n.gastoMedio)}) cabe na renda segura.` }),
       n.colchao > 0 ? el("p", { class: "sub", textContent: `Para nenhum mês do histórico faltar, você precisaria começar com ${brl(n.colchao)} separados.` }) : null,
       r.temDivida ? el("p", { class: "sub", textContent: "Você tem dívida em aberto. Antes de separar tudo, compare no plano de dívidas quanto os juros diminuem se parte desse valor for para elas." }) : null,
       el("details", {},
@@ -34,7 +34,7 @@ export function painelRenda() {
             el("td", {}, mesCurto(l.competencia), l.fraco ? el("div", { class: "sub", textContent: "mês fraco" }) : null),
             el("td", { class: "valor" }, el("a", { style: { color: "inherit" }, href: `#/extrato/conta=dia_a_dia&tipo=entrada&periodo=personalizado&de=${l.competencia}&ate=${fimMes(l.competencia)}`, textContent: brl(l.entradas) })),
             el("td", { class: "valor", textContent: l.diferenca > 0 ? `separar ${brl(l.diferenca)}` : l.diferenca < 0 ? `usar ${brl(-l.diferenca)}` : "–" })))))),
-        el("p", { class: "sub", textContent: "Empréstimo recebido e transferência entre suas contas não contam como renda. Por isso o extrato do mês pode somar mais do que o valor daqui." })));
+        el("p", { class: "sub", textContent: "Estornos, Pix devolvidos, empréstimo recebido e transferência entre suas contas não contam como renda. Se um empréstimo entrou por Pix, mude a categoria dele para “Empréstimos”. Por isso o extrato do mês pode somar mais do que o valor daqui." })));
   }
   return { painel, carregar };
 }

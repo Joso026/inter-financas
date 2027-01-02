@@ -2,6 +2,7 @@
 const arred = (v: number) => Math.round(v * 100) / 100;
 
 export const MESES_FRACOS = 3;
+const MESES_GASTO = 3; // o gasto de hoje importa mais que o de um ano atrás
 export const MINIMO_MESES = 4; // com 3 ou menos, "os 3 mais fracos" seriam todos
 
 export interface MesRenda { competencia: string; entradas: number; saidas: number }
@@ -11,7 +12,7 @@ export function nivelarRenda(meses: MesRenda[]) {
   if (meses.length < MINIMO_MESES) return null;
   const fracos = [...meses].sort((a, b) => a.entradas - b.entradas).slice(0, MESES_FRACOS);
   const segura = Math.floor((fracos.reduce((s, m) => s + m.entradas, 0) / MESES_FRACOS) * 100 + 1e-6) / 100;
-  const media = (k: "entradas" | "saidas") => arred(meses.reduce((s, m) => s + m[k], 0) / meses.length);
+  const media = (l: MesRenda[], k: "entradas" | "saidas") => arred(l.reduce((s, m) => s + m[k], 0) / l.length);
 
   // Refaz o histórico: o que passa da renda segura é separado, o que falta sai do que foi separado.
   let separado = 0, pior = 0;
@@ -21,9 +22,9 @@ export function nivelarRenda(meses: MesRenda[]) {
     pior = Math.min(pior, separado);
     return { competencia: m.competencia, entradas: arred(m.entradas), diferenca, fraco: fracos.includes(m) };
   });
-  const gastoMedio = media("saidas");
+  const gastoMedio = media(meses.slice(-MESES_GASTO), "saidas");
   return {
-    segura, rendaMedia: media("entradas"), gastoMedio,
+    segura, rendaMedia: media(meses, "entradas"), gastoMedio,
     passaDaSegura: arred(Math.max(0, gastoMedio - segura)), // gasto médio acima da renda segura
     colchao: Math.abs(pior), // quanto seria preciso ter no começo para nenhum mês faltar
     linhas,

@@ -1,5 +1,5 @@
 // Respostas da tela Perguntas: contas fixas sobre os lançamentos do período, sem IA. Sem banco aqui, para testar.
-import { chaveDescricao } from "./texto.js";
+import { chaveLugar, ehDevolucao, lugarBruto } from "./texto.js";
 import { inicioComum } from "./calculo-guardar.js";
 import { diaNoMes, inicioMes, paraData, somarDias } from "./datas.js";
 
@@ -54,7 +54,8 @@ function agrupar<K>(l: Lancamento[], chave: (t: Lancamento) => K): Map<K, Lancam
   for (const t of l) { const k = chave(t); const g = m.get(k); if (g) g.push(t); else m.set(k, [t]); }
   return m;
 }
-const lugar = (t: Lancamento) => chaveDescricao(t.descricao) || t.descricao.toLowerCase().trim();
+const lugar = (t: Lancamento) => chaveLugar(t.descricao);
+const nomeLugar = (g: Lancamento[]) => lugarBruto(g[0].descricao).replace(/\s+/g, " ");
 
 export function responder(id: string, c: Contexto): Resposta {
   const fimMes = somarDias(inicioMes(c.mes, 1), -1);
@@ -82,7 +83,7 @@ export function responder(id: string, c: Contexto): Resposta {
 
   /** Link por texto só quando o Extrato, com essa busca, acha exatamente os mesmos lançamentos. */
   const linkLugar = (g: Lancamento[], universo: Lancamento[], tipo: string): Partial<Linha> => {
-    const q = inicioComum(g.map((t) => t.descricao));
+    const q = inicioComum(g.map((t) => lugarBruto(t.descricao)));
     if (q.length < 3) return {};
     const achados = universo.filter((t) => t.descricao.toLowerCase().includes(q.toLowerCase()));
     return achados.length === g.length ? { filtro: link({ q, tipo, categoria: tipo === "saida" ? c.categoria : null }), total: soma(g) } : {};
@@ -139,15 +140,15 @@ export function responder(id: string, c: Contexto): Resposta {
       const passado = agrupar(historico.filter((t) => t.data >= antes), lugar);
       const ordenar = (l: Linha[]) => l.sort((x, y) => y.valor - x.valor).slice(0, 6);
       const novos = ordenar([...agora].filter(([k]) => !velhos.has(k)).map(([, g]) => ({
-        rotulo: g[0].descricao, sub: `${qtd(g.length)} · não aparecia nos 3 meses anteriores`, valor: soma(g), ...linkLugar(g, gastos, "saida") })));
+        rotulo: nomeLugar(g), sub: `${qtd(g.length)} · não aparecia nos 3 meses anteriores`, valor: soma(g), ...linkLugar(g, gastos, "saida") })));
       const sumiram = ordenar([...passado].filter(([k]) => !agora.has(k)).map(([, g]) => ({
-        rotulo: g[0].descricao, sub: `${qtd(g.length)} em ${nomeMes(antes)}`, valor: soma(g) })));
+        rotulo: nomeLugar(g), sub: `${qtd(g.length)} em ${nomeMes(antes)}`, valor: soma(g) })));
       const totalNovos = arred([...agora].filter(([k]) => !velhos.has(k)).reduce((s, [, g]) => s + soma(g), 0));
       return {
         frase: totalNovos > 0 ? `${brl(totalNovos)} dos gastos ${quandoV} foram em lugares novos.` : `Nenhum lugar novo apareceu nos gastos ${quando}.`,
         secoes: [{ titulo: "Apareceu agora", linhas: novos },
           { titulo: parcial ? "Ainda não apareceu neste mês" : "Não apareceu mais", linhas: sumiram }].filter((s) => s.linhas.length),
-        notas: ["Os lugares são reconhecidos pelo começo da descrição do banco. Se a descrição mudar, o mesmo lugar pode aparecer como novo."],
+        notas: ["Os lugares são reconhecidos pelo nome que o banco envia. Se o nome mudar, o mesmo lugar pode aparecer como novo."],
       };
     }
 
@@ -166,10 +167,10 @@ export function responder(id: string, c: Contexto): Resposta {
       if (!gastos.length) return vazio(`Não há gastos ${quando}.`);
       const grupos = [...agrupar(gastos, lugar).values()].sort((x, y) => soma(y) - soma(x));
       return {
-        frase: `O lugar que mais levou dinheiro ${quandoV} foi “${grupos[0][0].descricao}”: ${brl(soma(grupos[0]))}, ${pct(soma(grupos[0]), total)} dos gastos.`,
+        frase: `O lugar que mais levou dinheiro ${quandoV} foi “${nomeLugar(grupos[0])}”: ${brl(soma(grupos[0]))}, ${pct(soma(grupos[0]), total)} dos gastos.`,
         filtro: link({ tipo: "saida", categoria: c.categoria }), total,
         secoes: [{ titulo: "Onde o dinheiro foi", linhas: grupos.slice(0, 10).map((g) => ({
-          rotulo: g[0].descricao, sub: `${qtd(g.length, "vez", "vezes")} · ${nomeCat(g[0])}`, valor: soma(g), ...linkLugar(g, gastos, "saida") })) }],
+          rotulo: nomeLugar(g), sub: `${qtd(g.length, "vez", "vezes")} · ${nomeCat(g[0])}`, valor: soma(g), ...linkLugar(g, gastos, "saida") })) }],
         notas: [],
       };
     }
@@ -181,7 +182,7 @@ export function responder(id: string, c: Contexto): Resposta {
       return {
         frase: `Gastos de até ${brl(LIMITE_PEQUENO)} somam ${brl(soma(l))} ${quando}, em ${qtd(l.length)}: ${pct(soma(l), total)} do que você gastou.`,
         filtro: link({ tipo: "saida", categoria: c.categoria, max: LIMITE_PEQUENO }), total: soma(l),
-        secoes: [{ titulo: "Onde eles se repetem", linhas: grupos.map((g) => ({ rotulo: g[0].descricao, sub: qtd(g.length, "vez", "vezes"), valor: soma(g) })) }],
+        secoes: [{ titulo: "Onde eles se repetem", linhas: grupos.map((g) => ({ rotulo: nomeLugar(g), sub: qtd(g.length, "vez", "vezes"), valor: soma(g) })) }],
         notas: [],
       };
     }
@@ -208,13 +209,15 @@ export function responder(id: string, c: Contexto): Resposta {
     case "entrou": {
       const l = doMes.filter((t) => t.valor > 0);
       if (!l.length) return vazio(`Nada entrou ${quando}.`);
-      const grupos = [...agrupar(l, lugar).values()].sort((x, y) => soma(y) - soma(x));
+      const grupos = [...agrupar(l, (t) => (ehDevolucao(t) ? "devolucao" : lugar(t))).values()].sort((x, y) => soma(y) - soma(x));
+      const devolvido = soma(l.filter(ehDevolucao));
       return {
         frase: `Entraram ${brl(soma(l))} ${quando}, em ${qtd(l.length)}.`,
         filtro: link({ tipo: "entrada" }), total: soma(l),
         secoes: [{ titulo: "De onde veio", linhas: grupos.slice(0, 10).map((g) => ({
-          rotulo: g[0].descricao, sub: `${qtd(g.length, "vez", "vezes")} · ${nomeCat(g[0])}`, valor: soma(g), ...linkLugar(g, l, "entrada") })) }],
-        notas: l.some((t) => t.categoria === "Empréstimos") ? ["Há empréstimo recebido nesse total. Ele entra na conta, mas não é renda."] : [],
+          rotulo: ehDevolucao(g[0]) ? "Estornos e devoluções" : nomeLugar(g), sub: `${qtd(g.length, "vez", "vezes")} · ${nomeCat(g[0])}`, valor: soma(g), ...linkLugar(g, l, "entrada") })) }],
+        notas: [...(devolvido ? [`${brl(devolvido)} são estornos e Pix devolvidos: voltaram de gastos, não são renda.`] : []),
+          ...(l.some((t) => t.categoria === "Empréstimos") ? ["Há empréstimo recebido nesse total. Ele entra na conta, mas não é renda."] : [])],
       };
     }
 

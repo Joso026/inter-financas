@@ -3,6 +3,7 @@ import { sql } from "./db.js";
 import { normalizar } from "./categorizacao.js";
 import { chaveDescricao } from "./analise.js";
 import { alertarVarios, type NovoAlerta } from "./fixos.js";
+import { chaveLugar } from "./texto.js";
 import { decisoesAssinaturas } from "./guardar.js";
 import { contaNosTotais, noDiaADia } from "./filtros.js";
 
@@ -83,7 +84,7 @@ export async function verificarAlertasInteligentes(): Promise<number> {
     }
 
     // Assinatura que a pessoa decidiu cancelar e foi cobrada depois disso.
-    const decisao = decisoes.get(chave);
+    const decisao = decisoes.get(chaveLugar(t.descricao));
     if (decisao?.decisao === "cancelar" && t.data > decisao.decidido_em) {
       n += await alertar(`canc:${t.id}`, "assinatura_cancelada", `Cobrada de novo: ${t.descricao}`, valor,
         { data: t.data, decidido_em: decisao.decidido_em, transacao_id: t.id });

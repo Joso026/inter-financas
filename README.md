@@ -98,10 +98,10 @@ Para abrir uma segunda cópia do painel sem sincronizar (útil para testes), def
 ### Telas
 - **Visão geral:** quanto dá para gastar por dia, contas dos próximos 7 dias, saldos, entradas e saídas do mês, gastos por categoria e alertas de gastos novos. Inclui o orçamento da semana, que nunca libera mais do que o limite por dia.
 - **Extrato:** busca, filtros (conta, categoria, tipo, período, valor), troca de categoria com um clique (com atalho para criar uma regra) e exportação CSV para o Excel.
-- **Fixos:** mês a mês (◀ ▶), status de cada fixo, quanto falta pagar, sobra prevista, sugestões, cadastro e parcelas futuras. A aba Assinaturas mostra o custo por mês e por ano, o último aumento e avisa se uma marcada para cancelar for cobrada de novo.
+- **Fixos:** mês a mês (◀ ▶), status de cada fixo, quanto falta pagar, sobra prevista, sugestões, cadastro e parcelas futuras. A aba Assinaturas mostra o custo por mês e por ano, o último aumento e avisa se uma marcada para cancelar for cobrada de novo. Cobranças em dúvida ficam em "Confira" e só entram na soma depois que você confirma.
 - **Projeções:** simulador "posso comprar?", saldo previsto no fim do mês e nos próximos meses, com gráfico do saldo real e projetado e das entradas e saídas previstas.
 - **Análises:** gastos por categoria (com a média de referência) e evolução mensal.
-- **Plano:** diagnóstico com plano de ação, plano para quitar dívidas, orçamentos, metas e fechamentos mensais. Mostra também por quantos meses o dinheiro guardado paga o essencial e uma renda segura para quem ganha valores diferentes a cada mês (salário nivelado).
+- **Plano:** diagnóstico com plano de ação, plano para quitar dívidas, orçamentos, metas e fechamentos mensais. Mostra também por quantos meses o dinheiro guardado paga o essencial e uma renda segura para quem ganha valores diferentes a cada mês (salário nivelado). Estornos, Pix devolvidos e empréstimos recebidos não contam como renda nesse cálculo.
 - **Perguntas:** 10 perguntas prontas (por que gastei mais, onde gastei, juros pagos…), com mês, conta e categoria à escolha. Sem IA: as respostas saem dos lançamentos e têm link para o Extrato.
 - **Contas:** nome e papel de cada conta (dia a dia, dinheiro guardado ou só acompanhar), importação de extrato em OFX ou CSV e transferências entre contas para confirmar. Reimportar o mesmo extrato não duplica lançamentos.
 - **Categorias e regras:** cadastro de categorias, regras com prévia do que capturam e mapeamento das categorias da Pluggy.
