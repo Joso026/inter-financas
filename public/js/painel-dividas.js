@@ -30,7 +30,7 @@ export function painelDividas({ aoMudar = () => {} } = {}) {
     const s = r.resumo;
     trocar(painel, titulo,
       s.abertas
-        ? el("p", { style: { marginTop: 0 } }, "Você deve ", el("b", { textContent: brl(s.total) }), ` em ${s.abertas} dívida(s), com ${brl(s.parcelas)} de parcelas por mês.`)
+        ? el("p", { style: { marginTop: 0 } }, "Você deve ", el("b", { textContent: brl(s.total) }), ` em ${s.abertas} dívida(s), com ${brl(s.parcelas)} de parcelas por mês${s.parcelasFolha ? ` na conta e ${brl(s.parcelasFolha)} descontados do salário` : ""}.`)
         : el("p", { class: "pos", style: { marginTop: 0 }, textContent: "✓ Todas as dívidas cadastradas estão quitadas." }),
       el("div", { style: { overflowX: "auto" } }, el("table", {},
         el("thead", {}, el("tr", {}, ["Dívida", "Para quitar hoje", "Juros ao mês", "Parcela", ""].map((h, i) => el("th", { class: i > 0 && i < 4 ? "valor" : "", textContent: h })))),
@@ -46,6 +46,7 @@ export function painelDividas({ aoMudar = () => {} } = {}) {
         quitada ? el("span", { class: "status ok", textContent: "✓ Quitada" })
           : d.atrasada ? el("span", { class: "status atrasado", textContent: "! Atrasada" }) : null,
         !quitada && d.naoCobreJuros ? el("div", { class: "sub neg", textContent: d.parcela > 0 ? "A parcela não cobre os juros: a dívida cresce." : "Sem parcela e com juros: a dívida cresce." }) : null,
+        d.desconto_folha ? el("div", { class: "sub", textContent: "descontada do salário: já sai antes de cair na conta" }) : null,
         d.fixo_nome ? el("div", { class: "sub", textContent: `parcela no fixo “${d.fixo_nome}”` }) : null,
         d.observacao ? el("div", { class: "sub", textContent: d.observacao }) : null),
       el("td", { class: "valor", textContent: brl(d.saldo) }),
@@ -120,6 +121,10 @@ export function painelDividas({ aoMudar = () => {} } = {}) {
     const fixo = el("select", {}, el("option", { value: "", textContent: "Nenhum" }),
       fixos.filter((f) => f.tipo === "gasto" && (f.ativo || f.id === d.recorrente_id)).map((f) => el("option", { value: String(f.id), textContent: `${f.nome} · ${brl(f.valor_previsto)}`, selected: f.id === d.recorrente_id })));
     const atrasada = el("input", { type: "checkbox", checked: d.atrasada ?? false });
+    const folha = el("input", { type: "checkbox", checked: d.desconto_folha ?? false });
+    const semFixo = () => { fixo.disabled = folha.checked; if (folha.checked) fixo.value = ""; };
+    folha.addEventListener("change", semFixo);
+    semFixo();
     const obs = el("input", { maxLength: 300, value: d.observacao ?? "", placeholder: "opcional; não anote senhas" });
     const erro = el("div", { class: "erro", hidden: true });
     const dlg = el("dialog", {}, el("form", { onsubmit: async (ev) => {
@@ -128,7 +133,7 @@ export function painelDividas({ aoMudar = () => {} } = {}) {
       try {
         await api(d.id ? `/api/dividas/${d.id}` : "/api/dividas", { metodo: d.id ? "PUT" : "POST", corpo: {
           nome: nome.value, saldo: v(saldo), juros_mes: juros.value.trim() ? juros.value.replace("%", "").trim() : null, parcela: v(parcela),
-          recorrente_id: fixo.value || null, atrasada: atrasada.checked, observacao: obs.value } });
+          recorrente_id: fixo.value || null, atrasada: atrasada.checked, desconto_folha: folha.checked, observacao: obs.value } });
         dlg.close();
         mudou();
       } catch (e) {
@@ -140,6 +145,7 @@ export function painelDividas({ aoMudar = () => {} } = {}) {
       el("label", { class: "campo" }, "Nome", nome),
       el("div", { class: "linha" }, el("label", { class: "campo" }, "Valor para quitar hoje (R$)", saldo), el("label", { class: "campo" }, "Juros ao mês (%)", juros)),
       el("div", { class: "linha" }, el("label", { class: "campo" }, "Parcela por mês (R$)", parcela), el("label", { class: "campo" }, "Fixo que já paga essa parcela", fixo)),
+      el("label", { class: "check" }, folha, "Descontada do salário (consignado)"),
       el("label", { class: "check" }, atrasada, "Está atrasada"),
       el("label", { class: "campo" }, "Observação", obs),
       erro,

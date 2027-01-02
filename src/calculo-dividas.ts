@@ -24,6 +24,24 @@ const jurosDe = (saldo: number, pct: number | null) => Math.round((saldo * (pct 
 export const parcelaNaoCobreJuros = (d: Divida) =>
   d.saldo > 0 && (d.juros_mes ?? 0) > 0 && cent(d.parcela) <= jurosDe(cent(d.saldo), d.juros_mes);
 
+/**
+ * Resumo das dívidas abertas. A parcela descontada do salário fica separada: o dinheiro nem chega na conta,
+ * então ela não precisa de fixo e não deve ser contada de novo como gasto.
+ */
+export function resumirDividas(dividas: (Divida & { desconto_folha?: boolean; fixo_nome?: string | null })[]) {
+  const abertas = dividas.filter((d) => d.saldo > 0);
+  const daConta = abertas.filter((d) => !d.desconto_folha);
+  const somar = (l: Divida[], k: "saldo" | "parcela") => l.reduce((s, d) => s + cent(d[k]), 0) / 100;
+  return {
+    abertas: abertas.length,
+    total: somar(abertas, "saldo"),
+    parcelas: somar(daConta, "parcela"),
+    parcelasFolha: somar(abertas.filter((d) => d.desconto_folha), "parcela"),
+    semJuros: abertas.filter((d) => d.juros_mes == null).length,
+    semFixo: daConta.filter((d) => d.parcela > 0 && !d.fixo_nome).length,
+  };
+}
+
 /** Ordem de ataque: maior juro primeiro (paga menos juros) ou menor saldo primeiro (termina a primeira mais cedo). */
 export function ordenar<T extends Divida>(dividas: T[], estrategia: Estrategia): T[] {
   const juros = (d: T) => d.juros_mes ?? 0;

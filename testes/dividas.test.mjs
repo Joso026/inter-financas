@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ordenar, parcelaNaoCobreJuros, simularQuitacao } from "../dist/calculo-dividas.js";
+import { ordenar, parcelaNaoCobreJuros, simularQuitacao, resumirDividas } from "../dist/calculo-dividas.js";
 
 const d = (id, saldo, juros_mes, parcela) => ({ id, nome: `D${id}`, saldo, juros_mes, parcela });
 
@@ -41,4 +41,14 @@ test("maior juro primeiro paga menos juros; menor saldo quita a primeira antes",
 test("dívida quitada fica fora e juros desconhecidos contam como zero", () => {
   assert.equal(simularQuitacao([d(1, 0, 5, 10)], 0, "juros").meses, 0);
   assert.equal(simularQuitacao([d(1, 200, null, 100)], 0, "juros").meses, 2);
+});
+
+test("parcela descontada do salário fica separada e não pede fixo", () => {
+  const r = resumirDividas([
+    { id: 1, nome: "A", saldo: 5600, juros_mes: 7.8, parcela: 1690, desconto_folha: false, fixo_nome: "Fixo A" },
+    { id: 2, nome: "B", saldo: 8000, juros_mes: null, parcela: 400.1, desconto_folha: true, fixo_nome: null },
+    { id: 3, nome: "C", saldo: 100, juros_mes: 0, parcela: 50, desconto_folha: false, fixo_nome: null },
+    { id: 4, nome: "Quitada", saldo: 0, juros_mes: 1, parcela: 99, desconto_folha: true, fixo_nome: null },
+  ]);
+  assert.deepEqual(r, { abertas: 3, total: 13700, parcelas: 1740, parcelasFolha: 400.1, semJuros: 1, semFixo: 1 });
 });

@@ -1,16 +1,14 @@
 // Endpoints das dívidas: cadastro manual e comparação dos planos de quitação.
 import { sql } from "./db.js";
 import { api } from "./api.js";
-import { parcelaNaoCobreJuros, simularQuitacao, type Divida, type Plano } from "./calculo-dividas.js";
+import { parcelaNaoCobreJuros, resumirDividas, simularQuitacao, type Divida, type Plano } from "./calculo-dividas.js";
 import { hojeISO, inicioMes } from "./datas.js";
 import { ErroHttp, inteiro, numero, texto } from "./http.js";
-
-const arred = (v: number) => Math.round(v * 100) / 100;
 
 api.get("/api/dividas", async ({ url }) => {
   const extra = numero(url.searchParams.get("extra"), "extra") ?? 0;
   if (extra < 0 || extra > 1_000_000) throw new ErroHttp(400, "O valor extra deve ser zero ou maior");
-  const dividas = await sql<(Divida & { atrasada: boolean; recorrente_id: number | null; observacao: string | null; fixo_nome: string | null })[]>`
+  const dividas = await sql<(Divida & { atrasada: boolean; desconto_folha: boolean; recorrente_id: number | null; observacao: string | null; fixo_nome: string | null })[]>`
     select d.*, r.nome as fixo_nome from dividas d left join recorrentes r on r.id = d.recorrente_id and r.ativo
     order by d.saldo = 0, d.atrasada desc, d.juros_mes desc nulls last, d.id`;
   const abertas = dividas.filter((d) => d.saldo > 0);
@@ -23,13 +21,7 @@ api.get("/api/dividas", async ({ url }) => {
   });
   return {
     dividas: dividas.map((d) => ({ ...d, naoCobreJuros: parcelaNaoCobreJuros(d) })),
-    resumo: {
-      abertas: abertas.length,
-      total: arred(abertas.reduce((s, d) => s + d.saldo, 0)),
-      parcelas: arred(abertas.reduce((s, d) => s + d.parcela, 0)),
-      semJuros: abertas.filter((d) => d.juros_mes == null).length,
-      semFixo: abertas.filter((d) => d.parcela > 0 && !d.fixo_nome).length,
-    },
+    resumo: resumirDividas(dividas),
     planos: abertas.length ? {
       extra,
       comoEsta: comDatas(simularQuitacao(abertas, 0, "juros", { repassar: false })),
@@ -46,11 +38,13 @@ function dadosDivida(b: any) {
   if (saldo < 0 || saldo > 1e9) throw new ErroHttp(400, "O valor da dívida deve ser zero ou maior");
   if (juros != null && (juros < 0 || juros > 100)) throw new ErroHttp(400, "Os juros devem ficar entre 0 e 100% ao mês");
   if (parcela < 0 || parcela > 1e9) throw new ErroHttp(400, "A parcela deve ser zero ou maior");
+  const folha = Boolean(b.desconto_folha);
   return {
     nome: texto(b.nome, "nome", { max: 80 })!,
     saldo, juros_mes: juros, parcela,
     atrasada: Boolean(b.atrasada),
-    recorrente_id: inteiro(b.recorrente_id, "recorrente_id"),
+    desconto_folha: folha,
+    recorrente_id: folha ? null : inteiro(b.recorrente_id, "recorrente_id"), // descontada do salário não tem fixo
     observacao: texto(b.observacao, "observacao", { obrigatorio: false, max: 300 }),
   };
 }
